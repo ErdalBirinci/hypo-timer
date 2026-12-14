@@ -2,13 +2,21 @@
    Bump CACHE_VERSION whenever a shell file changes, then reload twice. */
 'use strict';
 
-var CACHE_VERSION = 'hypotimer-v20';
+var CACHE_VERSION = 'hypotimer-v23';
 var SCOPE_URL = self.registration.scope;
-var INDEX_URL = new URL('index.html', SCOPE_URL).href;
+var APP_URL = new URL('app.html', SCOPE_URL).href;
+var LANDING_URL = new URL('index.html', SCOPE_URL).href;
 
 var APP_SHELL = [
   './',
   './index.html',
+  './landing.css',
+  './landing.js',
+  './landing.html',
+  './app.html',
+  './docs/screenshots/treating.png',
+  './docs/screenshots/recheck.png',
+  './docs/screenshots/summary.png',
   './styles.css',
   './core.js',
   './i18n.js',
@@ -68,21 +76,33 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    var isAppShell = url.pathname.slice(-1) === '/' || /\/index\.html$/.test(url.pathname);
-    if (!isAppShell) {
-      // tests.html and other documents must load normally, not as the app shell.
+    var isAppShell = /\/app\.html$/.test(url.pathname);
+    var isLanding = url.pathname.slice(-1) === '/' || /\/index\.html$/.test(url.pathname);
+
+    if (isAppShell) {
       event.respondWith(
-        fetch(request).catch(function () {
-          return caches.match(INDEX_URL, { ignoreSearch: true });
+        caches.match(APP_URL, { ignoreSearch: true }).then(function (cached) {
+          return cached || fetch(request).catch(function () {
+            return caches.match(LANDING_URL, { ignoreSearch: true });
+          });
         })
       );
       return;
     }
+
+    if (isLanding) {
+      event.respondWith(
+        caches.match(LANDING_URL, { ignoreSearch: true }).then(function (cached) {
+          return cached || fetch(request);
+        })
+      );
+      return;
+    }
+
+    // tests.html and other documents must load normally, not as the app shell.
     event.respondWith(
-      caches.match(INDEX_URL, { ignoreSearch: true }).then(function (cached) {
-        return cached || fetch(request).catch(function () {
-          return caches.match('./', { ignoreSearch: true });
-        });
+      fetch(request).catch(function () {
+        return caches.match(LANDING_URL, { ignoreSearch: true });
       })
     );
     return;
@@ -116,9 +136,9 @@ self.addEventListener('notificationclick', function (event) {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (var i = 0; i < clientList.length; i += 1) {
         var client = clientList[i];
-        if (client.url.indexOf(SCOPE_URL) === 0 && 'focus' in client) return client.focus();
+        if (client.url.indexOf(APP_URL) === 0 && 'focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow(SCOPE_URL);
+      if (self.clients.openWindow) return self.clients.openWindow(APP_URL);
       return null;
     })
   );

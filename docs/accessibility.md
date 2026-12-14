@@ -79,6 +79,8 @@ dismiss the onboarding or the lock screen. Check that the 56 px targets do not o
 ## Open gaps
 
 - VoiceOver and TalkBack have not been run on physical devices.
+- The landing page was checked at 320, 390 and 1440 px, including the language selector,
+  but not with VoiceOver or TalkBack.
 - 200 % browser zoom has not been checked on a physical phone.
 - One-hand use has not been observed with a participant.
 - Focus return after the lock dialog closes has not been checked with a screen reader.

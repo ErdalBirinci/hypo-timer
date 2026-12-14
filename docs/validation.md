@@ -127,6 +127,8 @@ translation if possible.
 
 - No moderated session with a person who has diabetes has been run.
 - No clinician has signed off the six language packs.
+- The six landing page translations have key and markup parity, but no clinician or
+  native-speaking health writer has reviewed them.
 - No VoiceOver or TalkBack session has been run on a physical iPhone or Android phone.
 - The print layout has been checked in the browser print stylesheet, not on a clinic printer.
 - The `.ics` file has been checked for structure and escaping, not imported into every

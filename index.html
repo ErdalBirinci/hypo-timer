@@ -1,590 +1,691 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
-  <meta name="theme-color" content="#F7F6F2">
-  <meta name="color-scheme" content="light dark">
-  <meta name="description" content="A calm logging and recheck timer for low glucose episodes. All data stays on your device. Not a medical device.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+  <meta name="theme-color" content="#082B24">
+  <meta name="color-scheme" content="light">
+  <title>Hypo Timer — A calm guide to the first minutes of a low</title>
+  <meta name="description" content="Hypo Timer helps you log a reading, mark carbs, start the wait timer and remember to check again. An offline PWA. Data stays on your device. Not a medical device.">
+  <link rel="canonical" href="https://erdalbirinci.github.io/hypo-timer/">
+  <link rel="alternate" hreflang="en" href="https://erdalbirinci.github.io/hypo-timer/?lang=en">
+  <link rel="alternate" hreflang="tr" href="https://erdalbirinci.github.io/hypo-timer/?lang=tr">
+  <link rel="alternate" hreflang="es" href="https://erdalbirinci.github.io/hypo-timer/?lang=es">
+  <link rel="alternate" hreflang="de" href="https://erdalbirinci.github.io/hypo-timer/?lang=de">
+  <link rel="alternate" hreflang="fr" href="https://erdalbirinci.github.io/hypo-timer/?lang=fr">
+  <link rel="alternate" hreflang="pt" href="https://erdalbirinci.github.io/hypo-timer/?lang=pt">
+  <link rel="alternate" hreflang="x-default" href="https://erdalbirinci.github.io/hypo-timer/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hypo Timer">
+  <meta property="og:title" content="Hypo Timer — A calm guide to the first minutes of a low">
+  <meta property="og:description" content="Check, log, wait, check again. No account. No ads. Data stays on your device.">
+  <meta property="og:url" content="https://erdalbirinci.github.io/hypo-timer/">
+  <meta property="og:image" content="https://erdalbirinci.github.io/hypo-timer/docs/screenshots/home-light.png">
+  <meta property="og:image:alt" content="Hypo Timer home screen with a large treatment button and the last episode summary">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Hypo Timer">
-  <title>Hypo Timer</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-  <link rel="mask-icon" href="icons/icon-maskable.svg" color="#0B6B60">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="landing.css">
+  <script src="landing.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
 
-  <header class="app-bar">
-    <div class="brand">
-      <img src="icons/icon.svg" alt="" width="30" height="30" decoding="async">
-      <span class="brand-name" data-i18n="app.name">Hypo Timer</span>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M7 17 17 7M8 7h9v9"/>
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="13" r="8"/>
+      <path d="M12 13V9M9 2h6M12 2v3"/>
+    </symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24">
+      <path d="M12 3c3.5 4.2 6 7.1 6 10a6 6 0 1 1-12 0c0-2.9 2.5-5.8 6-10Z"/>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24">
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+    </symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24">
+      <path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6"/>
+    </symbol>
+    <symbol id="i-print" viewBox="0 0 24 24">
+      <path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M8 3v4M16 3v4M3 10h18"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4" y="10" width="16" height="11" rx="2"/>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 5 6v5c0 4.5 3 7.5 7 10 4-2.5 7-5.5 7-10V6l-7-3Z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M4 12l5 5L20 6"/>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <rect x="6" y="2" width="12" height="20" rx="3"/>
+      <path d="M11 18h2"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>
+    </symbol>
+    <symbol id="i-access" viewBox="0 0 24 24">
+      <circle cx="12" cy="4" r="2"/>
+      <path d="M5 8l7 2 7-2M12 10v5M8 21l4-6 4 6"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="Hypo Timer home" data-i18n-aria="brand.aria">
+        <img src="icons/icon.svg" width="38" height="38" alt="">
+        <span class="brand-copy">
+          <span class="brand-name">Hypo Timer</span>
+          <span class="brand-sub" data-i18n="brand.sub">Low glucose guide</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Page sections" data-i18n-aria="nav.aria">
+        <a href="#why" data-i18n="nav.why">Why</a>
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      </nav>
+      <div class="lang-switch">
+        <svg class="icon icon-small" aria-hidden="true"><use href="#i-globe"/></svg>
+        <label class="sr-only" for="langSelect" data-i18n="ui.language">Language</label>
+        <select id="langSelect" aria-label="Language" data-i18n-aria="ui.language">
+          <option value="en" lang="en">EN</option>
+          <option value="tr" lang="tr">TR</option>
+          <option value="es" lang="es">ES</option>
+          <option value="de" lang="de">DE</option>
+          <option value="fr" lang="fr">FR</option>
+          <option value="pt" lang="pt">PT</option>
+        </select>
+      </div>
+      <a class="btn btn-header" href="app.html">
+        <span data-i18n="nav.openApp">Open the app</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
     </div>
-    <button id="btnOpenSettings" class="icon-btn" type="button" data-i18n-aria="nav.settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/>
-        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.1 13.5a7.7 7.7 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.9 7.9 0 0 0-2.6-1.5L14.2 3H9.8l-.3 2.5A7.9 7.9 0 0 0 6.9 7l-2-.8-1.7 3 1.7 1.3a7.7 7.7 0 0 0 0 3l-1.7 1.3 1.7 3 2-.8a7.9 7.9 0 0 0 2.6 1.5l.3 2.5h4.4l.3-2.5a7.9 7.9 0 0 0 2.6-1.5l2 .8 1.7-3-1.7-1.3Z"/>
-      </svg>
-    </button>
   </header>
 
-  <div id="updateBar" class="update-bar" role="status" aria-live="polite" hidden>
-    <p data-i18n="update.ready"></p>
-    <div class="update-actions">
-      <button id="btnUpdateReload" class="btn btn-primary btn-small" type="button" data-i18n="update.reload"></button>
-      <button id="btnUpdateLater" class="btn btn-ghost btn-small" type="button" data-i18n="update.later"></button>
+  <p class="sr-only" id="langStatus" role="status" aria-live="polite"></p>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow eyebrow-light"><span class="eyebrow-dot"></span><span data-i18n="hero.eyebrow">Local data · Offline PWA · 6 languages</span></p>
+          <h1 data-i18n-html="hero.title">A <em>calm</em> guide to the first minutes of a low.</h1>
+          <p class="hero-lede" data-i18n="hero.lede">Log the reading. Mark what you took. Start the wait timer. Hypo Timer reminds you when to check again, keeps the episode on your device and turns your history into a clear record.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="app.html">
+              <span data-i18n="hero.cta">Open Hypo Timer</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </a>
+            <a class="btn btn-quiet" href="#how" data-i18n="hero.secondary">How it works?</a>
+          </div>
+          <p class="hero-note">
+            <svg class="icon icon-small" aria-hidden="true"><use href="#i-shield"/></svg>
+            <span data-i18n="hero.note">No account. No ads. Data stays on your device.</span>
+          </p>
+          <dl class="hero-stats">
+            <div>
+              <dt>2</dt>
+              <dd data-i18n-html="stats.taps">taps to a<br>timer</dd>
+            </div>
+            <div>
+              <dt>6</dt>
+              <dd data-i18n-html="stats.langs">languages<br>supported</dd>
+            </div>
+            <div>
+              <dt>0</dt>
+              <dd data-i18n-html="stats.accounts">accounts and<br>analytics</dd>
+            </div>
+            <div>
+              <dt>42</dt>
+              <dd data-i18n-html="stats.tests">automated<br>tests</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-ring" aria-hidden="true"></div>
+          <div class="phone phone-hero">
+            <img src="docs/screenshots/treating.png" width="780" height="1688" alt="Hypo Timer treatment screen: a 15-minute countdown, round total and carb log" data-i18n-alt="alt.treating" fetchpriority="high">
+          </div>
+          <div class="float-card float-a">
+            <span class="float-label" data-i18n="hero.timeLeft">Time left</span>
+            <strong>15:00</strong>
+            <span class="float-sub" data-i18n="hero.untilRecheck">until recheck</span>
+          </div>
+          <div class="float-card float-b">
+            <span class="float-label" data-i18n="hero.onDevice">On device</span>
+            <strong data-i18n="hero.localRecord">Local record</strong>
+            <span class="float-sub" data-i18n="hero.noAccount">no account needed</span>
+          </div>
+          <div class="float-badge" aria-hidden="true">
+            <span class="pulse-dot"></span>
+            <span data-i18n="hero.ready">Ready</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <div class="wrap hero-foot-inner">
+          <p data-i18n="hero.disclaimer">Not a medical device. It does not calculate insulin doses or treatment amounts.</p>
+          <a href="#how"><span data-i18n="hero.flow">How do the first 15 minutes go?</span> <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-strip" aria-label="Core features" data-i18n-aria="trust.aria">
+      <div class="wrap trust-inner">
+        <span data-i18n="trust.account">No account required</span>
+        <span data-i18n="trust.offline">Works offline</span>
+        <span data-i18n="trust.languages">Six languages</span>
+        <span data-i18n="trust.dose">No dose calculation</span>
+        <span data-i18n="trust.data">Data stays on device</span>
+      </div>
     </div>
-  </div>
 
-  <div id="emergencyStrip" class="emergency-strip" role="region" aria-label="Emergency warning" hidden>
-    <svg class="emergency-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-      <path fill="currentColor" d="M12 2.6 1.9 20.1h20.2L12 2.6Zm0 5.2c.7 0 1.2.6 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0V9c0-.6.5-1.2 1.2-1.2Zm0 9.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/>
-    </svg>
-    <div class="emergency-content">
-      <p id="emergencyText"></p>
-      <a id="emergencyCall" class="emergency-call" href="tel:112">Call 112</a>
-    </div>
-  </div>
-
-  <main id="main" class="main" tabindex="-1">
-
-    <div id="storageWarning" class="storage-warning" role="status" aria-live="polite" hidden>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-        <path fill="currentColor" d="M12 2.6 1.9 20.1h20.2L12 2.6Zm0 5.2c.7 0 1.2.6 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0V9c0-.6.5-1.2 1.2-1.2Zm0 9.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/>
-      </svg>
-      <p id="storageWarningText"></p>
-      <button id="btnDismissStorage" class="btn btn-ghost btn-small storage-dismiss" type="button" data-i18n-aria="storage.dismiss" aria-label="Dismiss warning">×</button>
-    </div>
-
-    <section class="view view-home" data-view="home" aria-labelledby="homeTitle">
-      <div class="hero">
-        <p class="eyebrow" data-i18n="home.eyebrow"></p>
-        <h1 id="homeTitle" class="home-title" data-i18n="home.title"></h1>
-        <p class="home-lede" data-i18n="home.lede"></p>
-        <button id="btnStartTreat" class="btn btn-primary btn-huge btn-wide" type="button" data-i18n="home.startBtn"></button>
-        <p class="hint" data-i18n="home.startHint"></p>
-      </div>
-
-      <div id="reminderBanner" class="reminder-banner" hidden>
-        <p id="reminderText"></p>
-        <button id="btnReminderCancel" class="btn btn-ghost btn-small" type="button"></button>
-      </div>
-
-      <div id="backupNudge" class="reminder-banner backup-nudge" hidden>
-        <p id="backupNudgeText"></p>
-        <button id="btnBackupNudge" class="btn btn-secondary btn-small" type="button" data-i18n="backup.now"></button>
-      </div>
-
-      <section id="lastEpisode" class="card last-episode" aria-labelledby="lastEpisodeTitle" hidden>
-        <div class="card-head">
-          <h2 id="lastEpisodeTitle" class="section-title" data-i18n="home.lastTitle"></h2>
-          <span id="lastOverBadge" class="badge badge-warn" data-i18n="history.overBadge" hidden></span>
-        </div>
-        <p id="lastEpisodeDate" class="muted small"></p>
-        <dl class="mini-grid">
-          <div class="mini-stat">
-            <dt data-i18n="resolved.lowest"></dt>
-            <dd id="lastLowest"></dd>
+    <section class="section why" id="why">
+      <div class="wrap">
+        <header class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="why.eyebrow">Why Hypo Timer</p>
+            <h2 class="display" data-i18n-html="why.title">A screen you can read<br>mid-panic.</h2>
           </div>
-          <div class="mini-stat">
-            <dt data-i18n="resolved.cycles"></dt>
-            <dd id="lastCycles"></dd>
-          </div>
-          <div class="mini-stat">
-            <dt data-i18n="resolved.carbs"></dt>
-            <dd id="lastCarbs"></dd>
-          </div>
-          <div class="mini-stat">
-            <dt data-i18n="resolved.recovery"></dt>
-            <dd id="lastRecovery"></dd>
-          </div>
-        </dl>
-      </section>
+          <p class="section-lede" data-i18n="why.lede">More information does not always help during a low. The next step does. Every Hypo Timer screen leaves one decision: check, log, wait, check again.</p>
+        </header>
 
-      <nav class="quick-links" data-i18n-aria="a11y.nav" aria-label="Main links">
-        <button id="btnHomeHistory" class="btn btn-secondary" type="button" data-i18n="nav.history"></button>
-        <button id="btnHomeStats" class="btn btn-secondary" type="button" data-i18n="nav.insights"></button>
-        <button id="btnHomeSettings" class="btn btn-secondary" type="button" data-i18n="nav.settings"></button>
-      </nav>
-
-      <p class="fineprint" data-i18n="common.notMedicalDevice"></p>
-      <p class="fineprint" data-i18n="common.defaultsOnly"></p>
-    </section>
-
-    <section class="view" data-view="start" aria-labelledby="startTitle" hidden>
-      <div class="view-head">
-        <button id="btnStartBack" class="btn btn-ghost btn-small" type="button">
-          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
-        </button>
-      </div>
-      <h1 id="startTitle" data-i18n="start.title"></h1>
-      <p class="lede" data-i18n="start.subtitle"></p>
-
-      <div class="reading-panel">
-        <p class="field-label" data-i18n="start.displayLabel"></p>
-        <output id="startDisplayValue" class="reading-value">—</output>
-        <p class="unit-note"><span id="startUnit"></span></p>
-      </div>
-
-      <div id="startKeypad" class="keypad"></div>
-      <p id="startError" class="field-error" role="alert" hidden></p>
-      <p id="startRange" class="field-hint"></p>
-
-      <button id="btnStartConfirm" class="btn btn-primary btn-wide" type="button" disabled data-i18n="start.confirm"></button>
-      <button id="btnStartSkip" class="btn btn-secondary btn-wide" type="button" data-i18n="start.skip"></button>
-    </section>
-
-    <section class="view" data-view="treating" aria-labelledby="treatingTitle" hidden>
-      <h1 id="treatingTitle" class="sr-only" data-i18n="treating.title"></h1>
-      <div class="treating-top">
-        <span id="cycleBadge" class="cycle-badge"></span>
-        <p id="treatingWait" class="muted"></p>
-      </div>
-
-      <div id="timerRing" class="timer-ring" role="group" data-i18n-aria="a11y.timer" aria-label="Treatment timer">
-        <svg viewBox="0 0 240 240" class="ring-svg" aria-hidden="true" focusable="false">
-          <circle class="ring-track" cx="120" cy="120" r="104"></circle>
-          <circle id="ringProgress" class="ring-progress" cx="120" cy="120" r="104"></circle>
-        </svg>
-        <div class="timer-face">
-          <div id="timerTime" class="timer-time" role="timer" aria-live="off">15:00</div>
-          <div class="timer-caption" data-i18n="treating.untilRecheck"></div>
-        </div>
-      </div>
-
-      <div class="totals">
-        <div class="total-card">
-          <span class="total-label" data-i18n="treating.cycleTotal"></span>
-          <span id="cycleTotalValue" class="total-value">0 g</span>
-          <span id="cycleProgress" class="total-sub"></span>
-        </div>
-        <div class="total-card">
-          <span class="total-label" data-i18n="treating.episodeTotal"></span>
-          <span id="episodeTotalValue" class="total-value">0 g</span>
-          <span id="episodeTotalHint" class="total-sub"></span>
-        </div>
-      </div>
-
-      <div id="overTreatBanner" class="alert-warn" role="status" aria-live="polite" hidden>
-        <strong data-i18n="overTreat.badge"></strong>
-        <p id="overTreatText"></p>
-      </div>
-
-      <h2 id="logTitle" class="section-title"></h2>
-      <p id="logHint" class="muted small"></p>
-      <div id="presetGrid" class="preset-grid"></div>
-
-      <div class="custom-row">
-        <label for="customGrams" class="sr-only" data-i18n="treating.customLabel"></label>
-        <input id="customGrams" class="input custom-input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="customError">
-        <button id="btnAddCustom" class="btn btn-secondary" type="button"></button>
-      </div>
-      <p id="customError" class="field-error" role="alert" hidden></p>
-
-      <ul id="carbLog" class="log-list" aria-labelledby="logTitle"></ul>
-      <button id="btnUndo" class="btn btn-ghost btn-wide" type="button"></button>
-
-      <div class="split-actions">
-        <button id="btnCheckNow" class="btn btn-secondary" type="button"></button>
-        <button id="btnDiscard" class="btn btn-ghost btn-danger-text" type="button"></button>
-      </div>
-
-      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
-    </section>
-
-    <section class="view" data-view="recheck" aria-labelledby="recheckTitle" hidden>
-      <h1 id="recheckTitle" data-i18n="recheck.title"></h1>
-      <p class="lede" data-i18n="recheck.subtitle"></p>
-
-      <div id="recheckAlert" class="alert-alarm" role="alert" hidden>
-        <p data-i18n="treating.alertTitle"></p>
-        <button id="btnStopAlert" class="btn btn-light" type="button" data-i18n="treating.alertStop"></button>
-      </div>
-
-      <div id="recheckInput">
-        <div class="reading-panel">
-          <p class="field-label" data-i18n="recheck.entryLabel"></p>
-          <output id="recheckDisplayValue" class="reading-value">—</output>
-          <p class="unit-note"><span id="recheckUnit"></span></p>
-        </div>
-
-        <div id="recheckKeypad" class="keypad"></div>
-        <p id="recheckError" class="field-error" role="alert" hidden></p>
-        <p id="recheckRange" class="field-hint"></p>
-
-        <button id="btnRecheckSave" class="btn btn-primary btn-wide" type="button" disabled data-i18n="recheck.save"></button>
-        <button id="btnRecheckSkip" class="btn btn-secondary btn-wide" type="button" data-i18n="recheck.skip"></button>
-      </div>
-
-      <div id="recheckPanel" class="card result-panel" hidden>
-        <h2 id="recheckPanelTitle"></h2>
-        <p id="recheckPanelBody"></p>
-        <button id="btnRepeat" class="btn btn-primary btn-wide" type="button"></button>
-        <button id="btnFinishEpisode" class="btn btn-secondary btn-wide" type="button"></button>
-      </div>
-
-      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
-    </section>
-
-    <section class="view" data-view="resolved" aria-labelledby="resolvedTitle" hidden>
-      <h1 id="resolvedTitle" data-i18n="resolved.title"></h1>
-      <p class="lede" data-i18n="resolved.subtitle"></p>
-
-      <section class="card" aria-labelledby="resolvedSummaryTitle">
-        <div class="card-head">
-          <h2 id="resolvedSummaryTitle" class="section-title" data-i18n="resolved.details"></h2>
-          <span id="resolvedOverBadge" class="badge badge-warn" data-i18n="resolved.over" hidden></span>
-        </div>
-        <dl id="resolvedStats" class="mini-grid"></dl>
-        <h3 class="section-title" data-i18n="resolved.readings"></h3>
-        <ul id="resolvedReadings" class="readings-list"></ul>
-      </section>
-
-      <section class="card">
-        <label class="field" for="resolvedNote">
-          <span class="field-label" data-i18n="resolved.noteLabel"></span>
-        </label>
-        <textarea id="resolvedNote" class="input textarea" rows="3" maxlength="1000" data-i18n-placeholder="resolved.notePlaceholder"></textarea>
-
-        <fieldset class="tag-fieldset">
-          <legend data-i18n="resolved.tagsLabel"></legend>
-          <div id="resolvedTags" class="tag-row"></div>
-        </fieldset>
-      </section>
-
-      <h2 class="section-title" data-i18n="resolved.remindTitle"></h2>
-      <div class="split-actions">
-        <button id="btnRemind30" class="btn btn-secondary" type="button"></button>
-        <button id="btnRemind60" class="btn btn-secondary" type="button"></button>
-      </div>
-      <p id="resolvedReminderStatus" class="muted small" role="status"></p>
-
-      <button id="btnAddCalendar" class="btn btn-secondary btn-wide" type="button" data-i18n="calendar.add"></button>
-      <p class="field-hint" data-i18n="calendar.hint"></p>
-
-      <button id="btnResolvedSave" class="btn btn-primary btn-huge btn-wide" type="button"></button>
-      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
-    </section>
-
-    <section class="view" data-view="history" aria-labelledby="historyTitle" hidden>
-      <div class="view-head">
-        <button id="btnHistoryBack" class="btn btn-ghost btn-small" type="button">
-          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
-        </button>
-      </div>
-      <h1 id="historyTitle" data-i18n="history.title"></h1>
-      <button id="btnPrintHistory" class="btn btn-secondary btn-small" type="button" data-i18n="report.print"></button>
-      <p id="historyEmpty" class="empty-state" data-i18n="history.empty"></p>
-      <div id="historyList" class="history-list"></div>
-
-      <section id="backupCard" class="card backup-card" aria-labelledby="backupTitle">
-        <div class="card-head">
-          <h2 id="backupTitle" class="section-title" data-i18n="backup.title"></h2>
-          <span id="backupBadge" class="badge badge-warn" hidden></span>
-        </div>
-        <p id="backupStatus" class="muted small" role="status"></p>
-        <p class="field-hint" data-i18n="backup.hint"></p>
-        <button id="btnBackupNow" class="btn btn-secondary btn-small" type="button" data-i18n="backup.now"></button>
-      </section>
-
-      <section class="card">
-        <h2 class="section-title" data-i18n="settings.dataTitle"></h2>
-        <p class="muted small" data-i18n="settings.dataHint"></p>
-        <div class="data-actions">
-          <button id="btnExportJson" class="btn btn-secondary btn-small" type="button" data-i18n="history.exportJson"></button>
-          <button id="btnExportCsv" class="btn btn-secondary btn-small" type="button" data-i18n="history.exportCsv"></button>
-          <button id="btnImportJson" class="btn btn-secondary btn-small" type="button" data-i18n="history.importJson"></button>
-        </div>
-        <button id="btnDeleteAll" class="btn btn-danger btn-small btn-wide" type="button" data-i18n="history.deleteAll"></button>
-        <input id="importFile" type="file" accept="application/json,.json" hidden>
-      </section>
-    </section>
-
-    <section class="view" data-view="stats" aria-labelledby="statsTitle" hidden>
-      <div class="view-head">
-        <button id="btnStatsBack" class="btn btn-ghost btn-small" type="button">
-          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
-        </button>
-      </div>
-      <h1 id="statsTitle" data-i18n="stats.title"></h1>
-      <button id="btnPrintStats" class="btn btn-secondary btn-small" type="button" data-i18n="report.print" hidden></button>
-      <p id="statsEmpty" class="empty-state" data-i18n="stats.empty" hidden></p>
-
-      <div id="statsContent" hidden>
-        <div class="stat-grid">
-          <div class="stat-card">
-            <span class="stat-label" data-i18n="stats.episodes"></span>
-            <span id="statsCount" class="stat-value">0</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label" data-i18n="stats.avgCarbs"></span>
-            <span id="statAvgCarbs" class="stat-value">0 g</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label" data-i18n="stats.overPct"></span>
-            <span id="statOverPct" class="stat-value">0%</span>
-            <span id="statOverDetail" class="stat-sub"></span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label" data-i18n="stats.avgRecovery"></span>
-            <span id="statAvgRecovery" class="stat-value"></span>
+        <div class="why-grid">
+          <blockquote class="quote-card">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <p data-i18n-html="why.quote">Calm first.<br>Speed second.</p>
+            <footer data-i18n="why.caption">Hypo Timer design principle</footer>
+          </blockquote>
+          <div class="principles">
+            <article class="principle">
+              <span class="principle-num">01</span>
+              <div>
+                <h3 data-i18n="why.p1.title">One decision</h3>
+                <p data-i18n="why.p1.desc">The home screen has one large action. No menu, tab or search. The timer starts in two taps.</p>
+              </div>
+            </article>
+            <article class="principle">
+              <span class="principle-num">02</span>
+              <div>
+                <h3 data-i18n="why.p2.title">Calm language</h3>
+                <p data-i18n="why.p2.desc">No blaming labels. No “good” or “bad” readings. Only information and the next step.</p>
+              </div>
+            </article>
+            <article class="principle">
+              <span class="principle-num">03</span>
+              <div>
+                <h3 data-i18n="why.p3.title">Data on device</h3>
+                <p data-i18n="why.p3.desc">No account, server, ads or analytics. Records stay in your browser's local storage; you start any export.</p>
+              </div>
+            </article>
           </div>
         </div>
-
-        <section class="card insight-card" aria-labelledby="insightTitle">
-          <h2 id="insightTitle" class="section-title" data-i18n="insights.title"></h2>
-          <p id="statsTimeZone" class="muted small"></p>
-          <p id="statsTrend" class="insight-text"></p>
-          <p id="statsTrendCarbs" class="muted small"></p>
-          <p class="fineprint" data-i18n="insights.note"></p>
-        </section>
-
-        <figure class="chart-card">
-          <figcaption>
-            <h2 class="section-title" data-i18n="stats.perWeek"></h2>
-            <p id="statsWeeksCaption" class="muted small"></p>
-          </figcaption>
-          <div id="chartWeeks" class="chart-mount"></div>
-          <div id="chartWeeksData" class="sr-only"></div>
-        </figure>
-
-        <figure class="chart-card">
-          <figcaption>
-            <h2 class="section-title" data-i18n="stats.tags"></h2>
-          </figcaption>
-          <div id="chartTags" class="chart-mount"></div>
-          <div id="chartTagsData" class="sr-only"></div>
-          <p id="statsTagsEmpty" class="muted" data-i18n="stats.none" hidden></p>
-        </figure>
       </div>
     </section>
 
-    <section class="view" data-view="settings" aria-labelledby="settingsTitle" hidden>
-      <div class="view-head">
-        <button id="btnSettingsBack" class="btn btn-ghost btn-small" type="button">
-          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
-        </button>
-      </div>
-      <h1 id="settingsTitle" data-i18n="settings.title"></h1>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.language"></legend>
-        <div class="field">
-          <label class="sr-only" for="setLang" data-i18n="settings.language"></label>
-          <select id="setLang" class="input">
-            <option value="en" lang="en" selected>English</option>
-            <option value="tr" lang="tr">Türkçe</option>
-            <option value="es" lang="es">Español</option>
-            <option value="de" lang="de">Deutsch</option>
-            <option value="fr" lang="fr">Français</option>
-            <option value="pt" lang="pt">Português</option>
-          </select>
-        </div>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.units"></legend>
-        <div class="radio-row" role="radiogroup" data-i18n-aria="settings.units" aria-label="Units">
-          <label class="radio"><input type="radio" name="units" value="mg/dL"> <span>mg/dL</span></label>
-          <label class="radio"><input type="radio" name="units" value="mmol/L"> <span>mmol/L</span></label>
-        </div>
-        <p class="field-hint" data-i18n="settings.unitsHint"></p>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.safety"></legend>
-
-        <div class="field">
-          <label class="field-label" for="setThreshold">
-            <span data-i18n="settings.threshold"></span> (<span id="thresholdUnit"></span>)
-          </label>
-          <input id="setThreshold" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="thresholdError thresholdHint">
-          <p id="thresholdError" class="field-error" role="alert" hidden></p>
-          <p id="thresholdHint" class="field-hint" data-i18n="settings.thresholdHint"></p>
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="setTarget" data-i18n="settings.target"></label>
-          <input id="setTarget" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="targetError targetHint">
-          <p id="targetError" class="field-error" role="alert" hidden></p>
-          <p id="targetHint" class="field-hint" data-i18n="settings.targetHint"></p>
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="setWait" data-i18n="settings.wait"></label>
-          <div class="range-row">
-            <input id="setWait" class="range" type="range" min="10" max="20" step="1" value="15">
-            <output id="waitValue" class="range-output" for="setWait"></output>
+    <section class="section flow" id="how">
+      <div class="wrap">
+        <header class="section-head section-head-dark">
+          <div>
+            <p class="eyebrow eyebrow-light" data-i18n="flow.eyebrow">Flow</p>
+            <h2 class="display" data-i18n-html="flow.title">The first 15 minutes,<br>in four steps.</h2>
           </div>
-          <p class="field-hint" data-i18n="settings.waitHint"></p>
+          <p class="section-lede" data-i18n="flow.lede">The app does not greet you with a form. You say you are low, and it shows the rest step by step. Every step works one-handed with large targets.</p>
+        </header>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">01</span>
+            <div>
+              <h3 data-i18n="flow.s1.title">Log the reading</h3>
+              <p data-i18n="flow.s1.desc">Enter a starting value if you want. If not, start the timer directly.</p>
+              <span class="step-meta" data-i18n="flow.s1.meta">optional</span>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <div>
+              <h3 data-i18n="flow.s2.title">Mark what you took</h3>
+              <p data-i18n="flow.s2.desc">Glucose tablets, juice or your own grams. One tap logs it; a wrong entry can be undone.</p>
+              <span class="step-meta" data-i18n="flow.s2.meta">one tap</span>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <div>
+              <h3 data-i18n="flow.s3.title">Wait</h3>
+              <p data-i18n="flow.s3.desc">A large ring shows the time left. When it ends, sound, vibration and, if allowed, a notification start.</p>
+              <span class="step-meta" data-i18n="flow.s3.meta">10–20 minutes</span>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">04</span>
+            <div>
+              <h3 data-i18n="flow.s4.title">Check again</h3>
+              <p data-i18n="flow.s4.desc">If the value is still low, start a new round. If you have recovered, save the summary with notes and tags.</p>
+              <span class="step-meta" data-i18n="flow.s4.meta">recheck</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="phone-strip">
+          <figure class="phone-figure">
+            <div class="phone phone-sm">
+              <img src="docs/screenshots/treating.png" width="780" height="1688" loading="lazy" alt="Treatment screen with a large countdown ring" data-i18n-alt="alt.timer">
+            </div>
+            <figcaption><span>01</span> <span data-i18n="flow.shot1">Timer</span></figcaption>
+          </figure>
+          <figure class="phone-figure">
+            <div class="phone phone-sm">
+              <img src="docs/screenshots/recheck.png" width="780" height="1688" loading="lazy" alt="Recheck screen with a large glucose keypad" data-i18n-alt="alt.recheck">
+            </div>
+            <figcaption><span>02</span> <span data-i18n="flow.shot2">Recheck</span></figcaption>
+          </figure>
+          <figure class="phone-figure">
+            <div class="phone phone-sm">
+              <img src="docs/screenshots/summary.png" width="780" height="1688" loading="lazy" alt="Episode summary: recovery time, rounds, carbs and readings" data-i18n-alt="alt.summary">
+            </div>
+            <figcaption><span>03</span> <span data-i18n="flow.shot3">Summary</span></figcaption>
+          </figure>
         </div>
-
-        <div class="field">
-          <label class="field-label" for="setMargin" data-i18n="settings.margin"></label>
-          <input id="setMargin" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="marginError marginHint">
-          <p id="marginError" class="field-error" role="alert" hidden></p>
-          <p id="marginHint" class="field-hint" data-i18n="settings.marginHint"></p>
-        </div>
-
-        <p class="fineprint" data-i18n="settings.defaultsNote"></p>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.presets"></legend>
-        <p class="field-hint" data-i18n="settings.presetsHint"></p>
-        <div id="presetEditor" class="preset-editor"></div>
-        <button id="btnAddPreset" class="btn btn-secondary btn-small" type="button" data-i18n="settings.addPreset"></button>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.notifications"></legend>
-        <label class="check-row">
-          <input id="setSound" type="checkbox">
-          <span data-i18n="settings.sound"></span>
-        </label>
-        <p class="field-hint" data-i18n="settings.soundHint"></p>
-        <label class="check-row">
-          <input id="setVibration" type="checkbox">
-          <span data-i18n="settings.vibration"></span>
-        </label>
-        <p class="field-hint" data-i18n="settings.vibrationHint"></p>
-        <p id="notifyStatus" class="field-hint" role="status"></p>
-        <button id="btnNotify" class="btn btn-secondary btn-small" type="button"></button>
-        <p class="field-hint" data-i18n="settings.notificationsHint"></p>
-        <p class="notice" data-i18n="settings.backgroundNote"></p>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.safety"></legend>
-        <div class="field">
-          <label class="field-label" for="setEmergency" data-i18n="settings.emergency"></label>
-          <input id="setEmergency" class="input" type="tel" inputmode="tel" autocomplete="off" aria-describedby="emergencyHint">
-          <p id="emergencyHint" class="field-hint" data-i18n="settings.emergencyHint"></p>
-        </div>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.appearance"></legend>
-        <div class="field">
-          <label class="field-label" for="setTheme" data-i18n="settings.theme"></label>
-          <select id="setTheme" class="input">
-            <option value="auto" data-i18n="settings.themeAuto"></option>
-            <option value="light" data-i18n="settings.themeLight"></option>
-            <option value="dark" data-i18n="settings.themeDark"></option>
-          </select>
-        </div>
-        <label class="check-row">
-          <input id="setLargeText" type="checkbox">
-          <span data-i18n="settings.largeText"></span>
-        </label>
-        <p class="field-hint" data-i18n="settings.largeTextHint"></p>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="lock.settingsTitle"></legend>
-        <p id="lockStatus" class="field-hint" role="status"></p>
-        <div class="split-actions">
-          <button id="btnLockSetup" class="btn btn-secondary btn-small" type="button"></button>
-          <button id="btnLockDisable" class="btn btn-ghost btn-small btn-danger-text" type="button" data-i18n="lock.disable" hidden></button>
-        </div>
-        <p class="field-hint" data-i18n="lock.limitation"></p>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.dataTitle"></legend>
-        <p id="storageNote" class="field-hint"></p>
-        <button id="btnResetSettings" class="btn btn-danger btn-small" type="button" data-i18n="settings.reset"></button>
-      </fieldset>
-
-      <fieldset class="settings-group">
-        <legend data-i18n="settings.about"></legend>
-        <p id="versionInfo" class="field-hint"></p>
-        <p class="field-hint" data-i18n="settings.versionHint"></p>
-      </fieldset>
-
-      <p class="fineprint" data-i18n="common.notMedicalDevice"></p>
+        <p class="demo-note" data-i18n="flow.demoNote">Screenshots use synthetic demo data.</p>
+      </div>
     </section>
 
+    <section class="section features" id="features">
+      <div class="wrap">
+        <header class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="features.eyebrow">Features</p>
+            <h2 class="display" data-i18n-html="features.title">More than<br>a logbook.</h2>
+          </div>
+          <p class="section-lede" data-i18n="features.lede">Timer, record, trend and backup in one place. Each part answers one question: what should I do now?</p>
+        </header>
+
+        <div class="bento">
+          <article class="bento-card span-2 timer-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg></span>
+              <span class="tag" data-i18n="features.timer.tag">Live</span>
+            </div>
+            <h3 data-i18n="features.timer.title">Large, clear timer</h3>
+            <p data-i18n="features.timer.desc">Time left sits at the centre. The ring drains slowly. The screen stays awake; the alarm repeats when time is up.</p>
+            <div class="timer-demo" aria-hidden="true">
+              <div class="timer-ring">
+                <span>15:00</span>
+                <small data-i18n="features.timer.ring">time left</small>
+              </div>
+              <div class="timer-side">
+                <span class="mini-label" data-i18n="features.timer.round">This round</span>
+                <strong>14 g</strong>
+                <span class="mini-label" data-i18n="features.timer.goal">Goal 15 g</span>
+                <span class="mini-bar"><i></i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg></span>
+            </div>
+            <h3 data-i18n="features.recheck.title">Check again</h3>
+            <p data-i18n="features.recheck.desc">Large keypad, mg/dL or mmol/L. If the value is still low, one tap starts a new round.</p>
+            <div class="recheck-readout" aria-hidden="true">
+              <span class="mini-label" data-i18n="features.recheck.last">Last reading</span>
+              <span class="reading">62<small>mg/dL</small></span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge icon-badge-amber"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+            </div>
+            <h3 data-i18n="features.over.title">Over-treatment warning</h3>
+            <p data-i18n="features.over.desc">If the round total passes your goal, a calm warning appears. The entry is not blocked; you confirm it once more.</p>
+            <span class="soft-badge" data-i18n="features.over.badge">Over goal · warning</span>
+          </article>
+
+          <article class="bento-card span-2 trend-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>
+              <span class="tag" data-i18n="features.trend.tag">8 weeks</span>
+            </div>
+            <h3 data-i18n="features.trend.title">A trend, not a cause</h3>
+            <p data-i18n="features.trend.desc">The last eight weeks are compared with the eight before. With little data it says “not enough records”. The chart shows no cause.</p>
+            <div class="trend-demo" aria-hidden="true">
+              <div class="chart-bars">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="trend-meta">
+                <span data-i18n="features.trend.prev">Previous period</span>
+                <span data-i18n="features.trend.now">This period</span>
+              </div>
+            </div>
+            <p class="tiny-note" data-i18n="features.trend.note">Times use your device's time zone.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg></span>
+            </div>
+            <h3 data-i18n="features.backup.title">Backup health</h3>
+            <p data-i18n="features.backup.desc">Last backup date, a reminder after 30 days, and a warning before delete. Before import, you see the date range.</p>
+            <div class="mini-ledger" aria-hidden="true">
+              <span data-i18n="features.backup.last">Last backup</span>
+              <strong data-i18n="features.backup.today">Today</strong>
+              <span class="mini-ok" data-i18n="features.backup.ok">Up to date</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg></span>
+            </div>
+            <h3 data-i18n="features.print.title">Clinician summary</h3>
+            <p data-i18n="features.print.desc">Print the history or save it as PDF in one tap. Table, recovery summary and medical-device notice together.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+            </div>
+            <h3 data-i18n="features.calendar.title">Calendar reminder</h3>
+            <p data-i18n-html="features.calendar.desc">Add the recheck to your phone calendar. The downloaded <code>.ics</code> file includes an alarm.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+            </div>
+            <h3 data-i18n="features.lock.title">Optional lock</h3>
+            <p data-i18n="features.lock.desc">4–8 digit PIN, a wait after five attempts, and automatic lock in the background. It hides the interface; it does not encrypt data.</p>
+          </article>
+        </div>
+
+        <div class="capabilities">
+          <article>
+            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></span>
+            <div>
+              <h3 data-i18n="caps.lang.title">Six languages</h3>
+              <p data-i18n="caps.lang.desc">English, Türkçe, Español, Deutsch, Français, Português. English is the default; your browser language is suggested.</p>
+            </div>
+          </article>
+          <article>
+            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+            <div>
+              <h3 data-i18n="caps.pwa.title">PWA shortcuts</h3>
+              <p data-i18n="caps.pwa.desc">From the home screen icon, go straight to treatment, history or settings.</p>
+            </div>
+          </article>
+          <article>
+            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></span>
+            <div>
+              <h3 data-i18n="caps.update.title">Update notice</h3>
+              <p data-i18n="caps.update.desc">It tells you when a new version is ready. It does not reload the page without your tap.</p>
+            </div>
+          </article>
+          <article>
+            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#i-access"/></svg></span>
+            <div>
+              <h3 data-i18n="caps.text.title">Large text</h3>
+              <p data-i18n="caps.text.desc">Large targets, visible focus and reduced-motion support.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section privacy" id="privacy">
+      <div class="wrap privacy-grid">
+        <div class="privacy-copy">
+          <p class="eyebrow" data-i18n="privacy.eyebrow">Privacy</p>
+          <h2 class="display" data-i18n-html="privacy.title">Your data does not<br>leave the device.</h2>
+          <p class="section-lede" data-i18n="privacy.lede">Hypo Timer needs no account, does not track you and does not send your records to a server. After the app shell loads, there are no network requests.</p>
+          <ul class="check-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="privacy.b1">No account, email, location or analytics.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="privacy.b2">Export runs only when you start it.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="privacy.b3">A JSON backup stays on the device; CSV and print are not backups.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="privacy.b4">If storage is blocked, the app keeps working and shows a warning.</span></li>
+          </ul>
+          <a class="text-link" href="https://github.com/ErdalBirinci/hypo-timer/blob/main/README.md#privacy">
+            <span data-i18n="privacy.link">Privacy details</span> <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <aside class="ledger" aria-label="Data ledger" data-i18n-aria="ledger.aria">
+          <div class="ledger-head">
+            <span data-i18n="ledger.title">Data ledger</span>
+            <span class="status-pill"><span class="pulse-dot"></span><span data-i18n="ledger.status">Device only</span></span>
+          </div>
+          <dl>
+            <div class="ledger-row">
+              <dt data-i18n="ledger.stored">Stored</dt>
+              <dd data-i18n="ledger.storedValue">Episodes, notes, tags, settings</dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="ledger.backup">Last backup</dt>
+              <dd data-i18n="ledger.backupValue">The JSON file you start</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>PIN</dt>
+              <dd data-i18n="ledger.pinValue">Salt and PBKDF2 digest; not the PIN itself</dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="ledger.sent">Sent</dt>
+              <dd class="ledger-none" data-i18n="ledger.none">Nothing</dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="ledger.analytics">Analytics</dt>
+              <dd class="ledger-none" data-i18n="ledger.no">None</dd>
+            </div>
+          </dl>
+          <p class="ledger-note" data-i18n="ledger.note">The PIN lock is a privacy screen, not encryption. Anyone with access to the device can read local data.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="scope">
+      <div class="wrap">
+        <p class="eyebrow eyebrow-light" data-i18n="scope.eyebrow">Safety boundary</p>
+        <div class="scope-head">
+          <h2 class="display" data-i18n-html="scope.title">Not a medical device.<br><em>An action guide.</em></h2>
+          <p data-i18n="scope.lede">Hypo Timer is a logging and timing tool. It does not make clinical decisions. Defaults are a starting point; confirm your plan with your diabetes care team.</p>
+        </div>
+        <div class="scope-rules">
+          <article>
+            <span class="scope-num">01</span>
+            <h3 data-i18n="scope.r1.title">No dose calculation</h3>
+            <p data-i18n="scope.r1.desc">It does not suggest insulin or treatment amounts. The carb record contains only the values you enter.</p>
+          </article>
+          <article>
+            <span class="scope-num">02</span>
+            <h3 data-i18n="scope.r2.title">Your thresholds</h3>
+            <p data-i18n="scope.r2.desc">The low threshold, gram goal and wait time are adjustable. The app does not interpret them for you.</p>
+          </article>
+          <article>
+            <span class="scope-num">03</span>
+            <h3 data-i18n="scope.r3.title">Do not wait in an emergency</h3>
+            <p data-i18n="scope.r3.desc">If you cannot swallow, are confused, seizing or unconscious, call emergency services or use the glucagon in your plan.</p>
+          </article>
+        </div>
+        <a class="text-link text-link-light" href="https://github.com/ErdalBirinci/hypo-timer/blob/main/README.md#safety-and-scope">
+          <span data-i18n="scope.link">Safety and scope notes</span> <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section access" id="access">
+      <div class="wrap access-grid">
+        <div>
+          <p class="eyebrow" data-i18n="access.eyebrow">Accessibility</p>
+          <h2 class="display" data-i18n-html="access.title">Usable on<br>a bad day.</h2>
+          <p class="section-lede" data-i18n="access.lede">A small button does not work when your hands shake or you look closely at the screen. Hypo Timer is built with large targets, clear focus and calm notifications.</p>
+          <ul class="access-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l1">56 px minimum touch target</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l2">Full keyboard use and visible focus</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l3">Screen reader labels and live updates</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l4">Reduced-motion support</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l5">Large text mode</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="access.l6">Charts with a text alternative</span></li>
+          </ul>
+          <p class="access-note" data-i18n="access.note">Browser and layout tests are complete. VoiceOver, TalkBack and real-device tests are still in progress.</p>
+          <a class="text-link" href="https://github.com/ErdalBirinci/hypo-timer/blob/main/docs/accessibility.md">
+            <span data-i18n="access.link">Accessibility protocol</span> <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="lang-panel">
+          <div class="type-visual" aria-hidden="true">
+            <span class="type-aa">Aa</span>
+            <div>
+              <strong>20.5 px</strong>
+              <span data-i18n="lang.largeText">large text</span>
+            </div>
+          </div>
+          <p class="eyebrow" data-i18n="lang.eyebrow">Six languages</p>
+          <div class="lang-chips">
+            <span lang="en">English</span>
+            <span lang="tr">Türkçe</span>
+            <span lang="es">Español</span>
+            <span lang="de">Deutsch</span>
+            <span lang="fr">Français</span>
+            <span lang="pt">Português</span>
+          </div>
+          <p data-i18n="lang.desc">English is the default. Your browser language is suggested during onboarding; it does not change until you choose.</p>
+          <div class="lang-foot">
+            <span class="pulse-dot"></span>
+            <span data-i18n="lang.foot">Local date and decimal format</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="wrap faq-grid">
+        <header class="faq-head">
+          <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
+          <h2 class="display" data-i18n="faq.title">Short answers.</h2>
+          <p class="section-lede" data-i18n="faq.lede">The most common questions about setup, data and safety.</p>
+        </header>
+        <div class="faq-list">
+          <details open>
+            <summary><span data-i18n="faq.q1">Do I need to install anything?</span></summary>
+            <p data-i18n="faq.a1">No. Hypo Timer opens in your browser. If you want, add it to your home screen and use it like an app.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q2">Does it work without internet?</span></summary>
+            <p data-i18n="faq.a2">After the first load, the app shell is cached and opens offline. Alarms work best while the app is open; browsers cannot guarantee an alarm when they are closed.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q3">Where does my data go?</span></summary>
+            <p data-i18n="faq.a3">Only to local storage on this device. There is no account, server, analytics or advertising. You start any JSON export.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q4">Does it recommend a dose or treatment?</span></summary>
+            <p data-i18n="faq.a4">No. The app does not calculate insulin doses or treatment amounts. You set the threshold, grams and wait time. It is not a medical device.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q5">Do notifications work on iPhone?</span></summary>
+            <p data-i18n="faq.a5">This depends on the iOS version. Vibration and background alarms are not guaranteed. Keep the app and screen open; do not use the alarm as your only warning.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q6">Does the PIN lock encrypt my data?</span></summary>
+            <p data-i18n="faq.a6">No. The PIN hides the interface. Local data is not encrypted; anyone with access to the device or developer tools can read it.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q7">How do I make a backup?</span></summary>
+            <p data-i18n="faq.a7">The “Export JSON” button on the History screen downloads a full backup. CSV and print output cannot be restored.</p>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q8">Does it cost anything?</span></summary>
+            <p data-i18n="faq.a8">No. There is no account, subscription or advertising. The app is a static PWA that runs in your browser.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="cta-ring" aria-hidden="true"></div>
+      <div class="wrap cta-inner">
+        <p class="eyebrow eyebrow-light" data-i18n="cta.eyebrow">Start</p>
+        <h2 class="display" data-i18n-html="cta.title">With you for<br><em>the next low.</em></h2>
+        <p data-i18n="cta.lede">Open it in your browser or add it to your home screen. No account. Data stays on the device.</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="app.html">
+            <span data-i18n="hero.cta">Open Hypo Timer</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="btn btn-quiet" href="https://github.com/ErdalBirinci/hypo-timer" data-i18n="cta.github">View on GitHub</a>
+        </div>
+        <p class="cta-note" data-i18n="cta.note">Not a medical device. It does not suggest doses. Call 112 in an emergency.</p>
+      </div>
+    </section>
   </main>
 
-  <section id="printReport" class="print-report" aria-hidden="true">
-    <header class="print-head">
-      <h1 id="printTitle"></h1>
-      <p id="printMeta"></p>
-    </header>
-    <div id="printSummary" class="print-summary"></div>
-    <div id="printBody"></div>
-    <p id="printDisclaimer" class="print-disclaimer"></p>
-  </section>
-
-  <div id="liveRegion" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <dialog id="appDialog" class="dialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogBody">
-    <div class="dialog-inner">
-      <h2 id="appDialogTitle" class="dialog-title"></h2>
-      <div id="appDialogBody" class="dialog-body"></div>
-      <div id="appDialogActions" class="dialog-actions"></div>
-    </div>
-  </dialog>
-
-  <dialog id="lockScreen" class="lock-dialog" aria-labelledby="lockTitle" aria-describedby="lockIntro">
-    <div class="lock-inner">
-      <img class="onboarding-logo" src="icons/icon.svg" alt="" width="64" height="64" decoding="async">
-      <h1 id="lockTitle" class="onboarding-title" data-i18n="lock.title"></h1>
-      <p id="lockIntro" class="onboarding-intro" data-i18n="lock.intro"></p>
-      <label class="field" for="lockPin">
-        <span class="field-label" data-i18n="lock.pinLabel"></span>
-        <input id="lockPin" class="input lock-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" aria-describedby="lockError lockWait">
-      </label>
-      <p id="lockError" class="field-error" role="alert" hidden></p>
-      <p id="lockWait" class="field-hint" hidden></p>
-      <button id="btnUnlock" class="btn btn-primary btn-wide" type="button" data-i18n="lock.unlock"></button>
-      <button id="btnLockForgot" class="btn btn-ghost btn-small" type="button" data-i18n="lock.forgot"></button>
-      <p class="fineprint" data-i18n="lock.limitation"></p>
-    </div>
-  </dialog>
-
-  <dialog id="onboarding" class="onboarding-dialog" aria-labelledby="onboardingTitle" aria-describedby="onboardingIntro">
-    <div class="onboarding-inner">
-      <div id="onboardingLang" class="onboarding-lang" role="group" data-i18n-aria="onboarding.langLabel" aria-label="Language">
-        <button type="button" class="chip" data-lang="en" lang="en">English</button>
-        <button type="button" class="chip" data-lang="tr" lang="tr">Türkçe</button>
-        <button type="button" class="chip" data-lang="es" lang="es">Español</button>
-        <button type="button" class="chip" data-lang="de" lang="de">Deutsch</button>
-        <button type="button" class="chip" data-lang="fr" lang="fr">Français</button>
-        <button type="button" class="chip" data-lang="pt" lang="pt">Português</button>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="./">
+          <img src="icons/icon.svg" width="36" height="36" alt="">
+          <span class="brand-copy">
+            <span class="brand-name">Hypo Timer</span>
+            <span class="brand-sub" data-i18n="brand.sub">Low glucose guide</span>
+          </span>
+        </a>
+        <p data-i18n="footer.tagline">A calm, local and offline guide for the first minutes.</p>
       </div>
-      <p id="onboardingLangHint" class="field-hint onboarding-lang-hint" role="status" aria-live="polite" hidden></p>
-      <img class="onboarding-logo" src="icons/icon.svg" alt="" width="72" height="72" decoding="async">
-      <h1 id="onboardingTitle" class="onboarding-title" data-i18n="onboarding.title"></h1>
-      <p id="onboardingIntro" class="onboarding-intro" data-i18n="onboarding.intro"></p>
-      <ul class="onboarding-list">
-        <li data-i18n="onboarding.p1"></li>
-        <li data-i18n="onboarding.p2"></li>
-        <li data-i18n="onboarding.p3"></li>
-      </ul>
-      <p class="onboarding-defaults" data-i18n="common.defaultsOnly"></p>
-      <label class="check-row onboarding-check">
-        <input type="checkbox" id="onboardCheck">
-        <span data-i18n="onboarding.check"></span>
-      </label>
-      <button id="btnOnboardAccept" class="btn btn-primary btn-wide" type="button" disabled data-i18n="onboarding.accept"></button>
-      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
+      <nav class="footer-col" aria-label="Product" data-i18n-aria="footer.product">
+        <h2 data-i18n="footer.product">Product</h2>
+        <a href="app.html" data-i18n="footer.openApp">Open the app</a>
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#faq" data-i18n="nav.faq">Questions</a>
+      </nav>
+      <nav class="footer-col" aria-label="Source" data-i18n-aria="footer.source">
+        <h2 data-i18n="footer.source">Source</h2>
+        <a href="https://github.com/ErdalBirinci/hypo-timer">GitHub</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer/blob/main/README.md">README</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer/blob/main/README.md#safety-and-scope" data-i18n="footer.safety">Safety</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer/blob/main/docs/accessibility.md" data-i18n="footer.accessibility">Accessibility</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer/blob/main/docs/validation.md" data-i18n="footer.validation">Validation</a>
+      </nav>
+      <nav class="footer-col" aria-label="Setup" data-i18n-aria="footer.setup">
+        <h2 data-i18n="footer.setup">Setup</h2>
+        <a href="https://github.com/ErdalBirinci/hypo-timer#install-on-android" data-i18n="footer.android">Android</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer#install-on-ios--ipados" data-i18n="footer.ios">iPhone / iPad</a>
+        <a href="https://github.com/ErdalBirinci/hypo-timer#run-locally" data-i18n="footer.local">Run locally</a>
+      </nav>
     </div>
-  </dialog>
-
-  <script src="core.js"></script>
-  <script src="i18n.js"></script>
-  <script src="storage.js"></script>
-  <script src="audio.js"></script>
-  <script src="ui.js"></script>
-  <script src="app.js"></script>
+    <div class="wrap footer-bottom">
+      <p data-i18n="footer.copyright">© 2026 Hypo Timer · Version 1.1.0</p>
+      <p data-i18n="footer.disclaimer">Not a medical device. It does not suggest a dose or treatment amount.</p>
+    </div>
+  </footer>
 </body>
 </html>

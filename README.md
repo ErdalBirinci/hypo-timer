@@ -4,7 +4,8 @@
   <p><strong>A calm, offline guide for the first minutes of a low.</strong><br>
   Log the carbs. Start the wait timer. Recheck. Keep the episode for your care team.</p>
   <p>
-    <a href="https://erdalbirinci.github.io/hypo-timer/"><img src="https://img.shields.io/badge/Open_the_app-GitHub_Pages-0F766E?style=for-the-badge&logo=github&logoColor=white" alt="Open Hypo Timer on GitHub Pages"></a>
+    <a href="https://erdalbirinci.github.io/hypo-timer/"><img src="https://img.shields.io/badge/Open_the_landing_page-GitHub_Pages-0F766E?style=for-the-badge&logo=github&logoColor=white" alt="Open the Hypo Timer landing page"></a>
+    <a href="https://erdalbirinci.github.io/hypo-timer/app.html"><img src="https://img.shields.io/badge/Open_the_app-GitHub_Pages-2E7D5B?style=for-the-badge&logo=github&logoColor=white" alt="Open the Hypo Timer app"></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/tests-42%2F42-2E7D5B?style=flat-square" alt="42 of 42 tests pass">
@@ -13,7 +14,7 @@
     <img src="https://img.shields.io/badge/data-stays_on_device-2E7D5B?style=flat-square" alt="Data stays on the device">
   </p>
   <p><sub>English · Türkçe · Español · Deutsch · Français · Português</sub></p>
-  <p><a href="https://erdalbirinci.github.io/hypo-timer/landing.html">Proje tanıtım sayfası (Türkçe) →</a></p>
+  <p><a href="https://erdalbirinci.github.io/hypo-timer/">Landing page in six languages →</a> · <a href="https://erdalbirinci.github.io/hypo-timer/app.html">Open the app →</a></p>
 </div>
 
 > [!IMPORTANT]
@@ -66,6 +67,8 @@ Hypo Timer is a small, installable guide for the first minutes of a low glucose 
 - Optional PIN app lock with a salted PBKDF2 hash, attempt cooldown, auto-lock after 5 minutes in the background and an erase-only recovery path.
 - Accessibility and human-validation protocols in [`docs/accessibility.md`](docs/accessibility.md) and [`docs/validation.md`](docs/validation.md).
 - Six-language copy expanded to 342 keys per pack, with equal placeholders.
+- A six-language landing page now lives at the site root. The app lives at `app.html`; the old `landing.html` URL redirects to the root.
+- The landing page has 195 translated keys per language, an English default and a saved language choice.
 
 <p align="center"><a href="#features">Features</a> · <a href="#safety-and-scope">Safety</a> · <a href="#privacy">Privacy</a> · <a href="#tests">Tests</a> · <a href="#live-deployment">Deploy</a></p>
 
@@ -132,7 +135,11 @@ Data stored: settings, saved episodes (readings, carbs, tags, notes, timestamps)
 ## Project files
 
 ```
-index.html                  app shell, views, CSP, PWA meta tags
+index.html                  landing page, six languages, CSP
+landing.css                 landing page design
+landing.js                  landing translations and language switch
+landing.html                redirect from the old landing URL to the root
+app.html                    app shell, views, CSP, PWA meta tags
 styles.css                  design system, layout, dark theme, large text
 core.js                     pure logic: units, timer math, episode model, stats, import/export
 i18n.js                     all language strings and the language registry
@@ -162,12 +169,13 @@ No build step. No npm. Upload the folder as-is.
 
 ## Run locally
 
-Service workers and installation need `https://` or `localhost`. Opening `index.html` with `file://` runs the UI but not the service worker.
+Service workers and installation need `https://` or `localhost`. Opening the files with `file://` shows the pages, but the service worker does not run.
 
 ```bash
 # from the project folder
 python3 -m http.server 8000
-# then open http://localhost:8000/
+# landing: http://localhost:8000/
+# app:     http://localhost:8000/app.html
 ```
 
 Any static server works. Run the self-tests at `http://localhost:8000/tests.html`, or open DevTools on the app and call `runHypoTimerTests()`.
@@ -176,9 +184,9 @@ Any static server works. Run the self-tests at `http://localhost:8000/tests.html
 
 ## Live deployment
 
-Hypo Timer is live at **https://erdalbirinci.github.io/hypo-timer/**.
+The landing page is live at **https://erdalbirinci.github.io/hypo-timer/** and the app at **https://erdalbirinci.github.io/hypo-timer/app.html**.
 
-It is served from the `main` branch at the repository root with GitHub Pages. The app uses only relative URLs, so it works from the `/hypo-timer/` subpath. The empty `.nojekyll` file stops GitHub from processing the static files with Jekyll.
+It is served from the `main` branch at the repository root with GitHub Pages. All URLs are relative, so it works from the `/hypo-timer/` subpath. The empty `.nojekyll` file stops GitHub from processing the static files with Jekyll.
 
 ### Deploy your own copy
 
@@ -188,15 +196,15 @@ It is served from the `main` branch at the repository root with GitHub Pages. Th
 4. Choose **Deploy from a branch**, branch `main`, folder `/ (root)`, then **Save**.
 5. Wait for the deployment, then open `https://<user>.github.io/<repo>/`.
 
-No build step or Actions workflow is required. This works from a subfolder because all links are relative (`./`, `icons/...`, `styles.css`, `sw.js`), the service worker scope is its own folder, and the start URL is `./`.
+No build step or Actions workflow is required. This works from a subfolder because all links are relative (`./`, `app.html`, `icons/...`, `styles.css`, `sw.js`), the service worker scope is its own folder, and the manifest start URL is `./app.html`.
 
-When you change any cached file, bump `CACHE_VERSION` in `sw.js` (for example `hypotimer-v2`). Users then get the new shell on the next visit after the service worker activates. Close all app tabs and reopen twice to be sure.
+When you change any cached file, bump `CACHE_VERSION` in `sw.js` (for example `hypotimer-v22`). Users then get the new shell on the next visit after the service worker activates. Close all app tabs and reopen twice to be sure.
 
 ---
 
 ## Install on Android
 
-1. Open [erdalbirinci.github.io/hypo-timer](https://erdalbirinci.github.io/hypo-timer/) in Chrome (HTTPS).
+1. Open [erdalbirinci.github.io/hypo-timer/app.html](https://erdalbirinci.github.io/hypo-timer/app.html) in Chrome (HTTPS).
 2. Use the **⋮** menu → **Add to Home screen** / **Install app**, or the install icon in the address bar.
 3. Confirm. The app opens in standalone mode with its own icon.
 4. Open it once while online so the service worker caches the shell, then test in airplane mode.
@@ -205,7 +213,7 @@ Chrome requires a valid manifest, 192 px and 512 px icons, a start URL in scope,
 
 ## Install on iOS / iPadOS
 
-1. Open [erdalbirinci.github.io/hypo-timer](https://erdalbirinci.github.io/hypo-timer/) in **Safari** (not another browser).
+1. Open [erdalbirinci.github.io/hypo-timer/app.html](https://erdalbirinci.github.io/hypo-timer/app.html) in **Safari** (not another browser).
 2. Tap **Share** → **Add to Home Screen**.
 3. Confirm. iOS uses `icons/apple-touch-icon-180.png`.
 4. Open the app from the home screen at least once while online.
