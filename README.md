@@ -397,6 +397,22 @@ Do not describe the app as clinically validated or accessibility-certified until
 
 ---
 
+## Sources
+
+The defaults sit inside published guidance. ISPAD 2022 recommends 0.3 g/kg of fast-acting
+carbohydrate — about 10 to 20 g for most people — and a blood glucose retest after 15 minutes,
+repeating the treatment while the reading is still low. The app ships 15 g and 15 minutes as
+defaults; both are yours to change in Settings.
+
+- Abraham MB, Karges B, Dovc K, et al. ISPAD Clinical Practice Consensus Guidelines 2022:
+  Assessment and management of hypoglycemia in children and adolescents with diabetes.
+  *Pediatric Diabetes* 23(8):1322–1340. 2022. <https://doi.org/10.1111/pedi.13443>
+- 6. Glycemic Goals, Hypoglycemia, and Hyperglycemic Crises: Standards of Care in Diabetes—2026.
+  *Diabetes Care* 49 (Suppl 1). 2026. <https://doi.org/10.2337/dc26-S006>
+
+Last checked against those documents on 14 December 2026. The timer records an episode; it does not
+choose a treatment or a dose.
+
 ## Known limitations
 
 - **No background alarms.** When the app is closed or the OS suspends it, nothing rings. Notifications are best-effort while the app is alive. Silent mode and Do Not Disturb mute sound and vibration.
