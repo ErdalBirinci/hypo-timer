@@ -14,6 +14,29 @@
   "theme_color": "#F7F6F2",
   "categories": ["health", "medical", "utilities"],
   "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Start treatment",
+      "short_name": "Start",
+      "description": "Start a low glucose treatment timer",
+      "url": "./?action=start",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "History",
+      "short_name": "History",
+      "description": "Open saved episodes",
+      "url": "./?action=history",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "description": "Open app settings",
+      "url": "./?action=settings",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",

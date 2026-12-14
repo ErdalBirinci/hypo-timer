@@ -286,6 +286,73 @@
     assertEqual(stats.weeks[7].count, 0);
   });
 
+  /* ---------- backup, calendar and trend ---------- */
+
+  group('Backup, calendar and trend');
+
+  test('backup status tracks empty, never, current and stale states', function () {
+    assertEqual(C.backupStatus(null, 0, NOW, 30).state, 'empty');
+    var never = C.backupStatus(null, 3, NOW, 30);
+    assertEqual(never.state, 'never');
+    assertEqual(never.due, true);
+    var current = C.backupStatus(NOW - 2 * DAY, 3, NOW, 30);
+    assertEqual(current.state, 'current');
+    assertEqual(current.due, false);
+    assertEqual(current.daysSince, 2);
+    var stale = C.backupStatus(NOW - 40 * DAY, 3, NOW, 30);
+    assertEqual(stale.state, 'stale');
+    assertEqual(stale.due, true);
+    assertEqual(stale.daysSince, 40);
+  });
+
+  test('ICS file is valid, escaped and uses UTC timestamps', function () {
+    var start = Date.UTC(2026, 11, 7, 18, 0, 0);
+    var ics = C.buildIcs({
+      start: start,
+      end: start + 15 * 60000,
+      now: start,
+      uid: 'episode-1',
+      title: 'Recheck, now',
+      description: 'Line one\nLine two; follow plan'
+    });
+    assertEqual(C.icsDate(start), '20261207T180000Z');
+    assert(ics.indexOf('BEGIN:VCALENDAR\r\n') === 0, 'starts with calendar');
+    assert(ics.indexOf('BEGIN:VEVENT') !== -1, 'has event');
+    assert(ics.indexOf('DTSTART:20261207T180000Z') !== -1, 'start time');
+    assert(ics.indexOf('SUMMARY:Recheck\\, now') !== -1, 'comma escaped');
+    assert(ics.indexOf('DESCRIPTION:Line one\\nLine two\\; follow plan') !== -1, 'newline and semicolon escaped');
+    assert(ics.indexOf('TRIGGER:PT0M') !== -1, 'has alarm');
+    assert(ics.slice(-2) === '\r\n', 'ends with CRLF');
+  });
+
+  test('trend compares two full eight-week periods', function () {
+    var episodes = [
+      makeEpisode({ startedAt: NOW }),
+      makeEpisode({ startedAt: NOW - 7 * DAY }),
+      makeEpisode({ startedAt: NOW - 70 * DAY }),
+      makeEpisode({ startedAt: NOW - 77 * DAY })
+    ];
+    var trend = C.computeTrend(episodes, { weeks: 8, now: NOW });
+    assertEqual(trend.currentCount, 2);
+    assertEqual(trend.previousCount, 2);
+    assertEqual(trend.deltaPct, 0);
+    assertEqual(trend.available, true);
+    episodes.push(makeEpisode({ startedAt: NOW - 84 * DAY }));
+    trend = C.computeTrend(episodes, { weeks: 8, now: NOW });
+    assertEqual(trend.previousCount, 3);
+    assertClose(trend.deltaPct, -33.3, 1e-9);
+  });
+
+  test('trend stays hidden when either period has too little data', function () {
+    var trend = C.computeTrend([
+      makeEpisode({ startedAt: NOW }),
+      makeEpisode({ startedAt: NOW - 70 * DAY })
+    ], { weeks: 8, now: NOW });
+    assertEqual(trend.available, false);
+    assertEqual(trend.currentCount, 1);
+    assertEqual(trend.previousCount, 1);
+  });
+
   /* ---------- settings ---------- */
 
   group('Settings sanitising');

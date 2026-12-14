@@ -1343,6 +1343,169 @@ main:focus {
   font-weight: 600;
 }
 
+/* ---------- update, backup, insights, lock and print ---------- */
+
+.update-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px max(20px, env(safe-area-inset-left)) 10px max(20px, env(safe-area-inset-right));
+  background: var(--primary-soft);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.update-bar p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-card {
+  border-left: 6px solid var(--border);
+}
+
+.backup-card.backup-due {
+  border-left-color: var(--amber-border);
+  background: var(--amber-bg);
+}
+
+.backup-card .field-hint {
+  margin-bottom: 12px;
+}
+
+.insight-card {
+  margin-top: 20px;
+}
+
+.insight-text {
+  margin: 10px 0 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.chip.is-suggested {
+  border-color: var(--primary);
+}
+
+.chip-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.onboarding-lang-hint {
+  margin: 10px 0 0;
+  text-align: right;
+}
+
+.lock-dialog {
+  width: calc(100vw - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(10, 20, 18, 0.35);
+}
+
+.lock-dialog::backdrop {
+  background: rgba(10, 18, 16, 0.75);
+}
+
+.lock-inner {
+  display: grid;
+  gap: 12px;
+  padding: 26px 24px;
+}
+
+.lock-inner .onboarding-title {
+  margin: 0;
+}
+
+.lock-inner .onboarding-intro {
+  margin: 0;
+}
+
+.lock-input {
+  letter-spacing: 0.35em;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+body.is-locked .app-bar,
+body.is-locked main,
+body.is-locked .emergency-strip,
+body.is-locked .update-bar {
+  visibility: hidden;
+}
+
+.print-report {
+  display: none;
+}
+
+.print-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 0 0 20px;
+}
+
+.print-facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.print-facts dt {
+  font-size: 0.82rem;
+  color: #444;
+}
+
+.print-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.print-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 6px;
+}
+
+.print-table th,
+.print-table td {
+  border-bottom: 1px solid #bbb;
+  padding: 6px 5px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.print-table thead th {
+  border-bottom-width: 2px;
+}
+
 /* ---------- dialogs ---------- */
 
 .dialog,
@@ -1592,6 +1755,51 @@ main:focus {
     grid-area: preset-remove;
     justify-self: end;
     width: var(--touch);
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  body > *:not(.print-report) {
+    display: none !important;
+  }
+
+  .print-report {
+    display: block !important;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .print-report h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+
+  .print-report p {
+    margin: 0 0 10px;
+  }
+
+  .print-disclaimer {
+    margin-top: 22px !important;
+    padding-top: 10px;
+    border-top: 1px solid #999;
+    font-size: 0.82rem;
+  }
+
+  .print-table {
+    page-break-inside: auto;
+  }
+
+  .print-table tr {
+    page-break-inside: avoid;
   }
 }
 

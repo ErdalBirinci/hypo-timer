@@ -16,6 +16,11 @@
   var RING_RADIUS = 104;
   var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   var REMINDER_WINDOW = 8 * 7 * 24 * 60 * 60 * 1000;
+  var BACKUP_INTERVAL_DAYS = 30;
+  var BACKUP_MIN_EPISODES = 3;
+  var LOCK_MAX_ATTEMPTS = 5;
+  var LOCK_COOLDOWN_MS = 30000;
+  var AUTO_LOCK_MS = 5 * 60 * 1000;
 
   var DEFAULT_SETTINGS = {
     lang: 'en',
@@ -61,6 +66,44 @@
   var resolvedRenderedId = null;
   var reminderAlerting = false;
   var guardTimes = Object.create(null);
+  var pendingAction = readPendingAction();
+  var updateState = { waiting: null, reloading: false, dismissed: false, hadController: false };
+  var lockAttempts = 0;
+  var lockWaitUntil = 0;
+  var lockAttemptTimer = null;
+  var hiddenAt = null;
+  var forgotArmed = false;
+  var forgotTimer = null;
+
+  function readPendingAction() {
+    try {
+      var action = new URLSearchParams(window.location.search).get('action');
+      return ['start', 'history', 'settings'].indexOf(action) === -1 ? null : action;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function sanitizeSecurity(raw) {
+    var input = raw && typeof raw === 'object' ? raw : {};
+    var salt = typeof input.salt === 'string' ? input.salt : '';
+    var hash = typeof input.hash === 'string' ? input.hash : '';
+    var enabled = !!input.enabled && /^[a-f0-9]{16,64}$/.test(salt) && /^[a-f0-9]{64}$/.test(hash);
+    var failedAttempts = typeof input.failedAttempts === 'number' && input.failedAttempts > 0
+      ? Math.min(10, Math.round(input.failedAttempts))
+      : 0;
+    var lockedUntil = enabled && typeof input.lockedUntil === 'number' && input.lockedUntil > 0
+      ? Math.min(input.lockedUntil, Date.now() + 60 * 60 * 1000)
+      : 0;
+    return {
+      enabled: enabled,
+      salt: enabled ? salt : '',
+      hash: enabled ? hash : '',
+      updatedAt: enabled && typeof input.updatedAt === 'number' ? input.updatedAt : 0,
+      failedAttempts: enabled ? failedAttempts : 0,
+      lockedUntil: lockedUntil
+    };
+  }
 
   /* ---------- state ---------- */
 
@@ -109,6 +152,10 @@
       onboarded: !!(raw && raw.onboarded),
       settings: settings,
       history: history,
+      lastBackupAt: raw && typeof raw.lastBackupAt === 'number' && raw.lastBackupAt > 0 && raw.lastBackupAt <= Date.now()
+        ? raw.lastBackupAt
+        : null,
+      security: sanitizeSecurity(raw ? raw.security : null),
       session: {
         phase: phase,
         episode: episode,
@@ -369,6 +416,7 @@
     showView(view);
     updateEmergencyStrip();
     renderReminderBanner();
+    renderBackupNudge();
     if (view === 'home') renderHome();
     else if (view === 'start') renderStart();
     else if (view === 'treating') renderTreating();
@@ -1130,10 +1178,13 @@
   function renderHistory() {
     var list = $('#historyList');
     U.clear(list);
-    $('#historyEmpty').hidden = state.history.length > 0;
+    var isEmpty = state.history.length === 0;
+    $('#historyEmpty').hidden = !isEmpty;
+    $('#btnPrintHistory').hidden = isEmpty;
     state.history.forEach(function (episode) {
       list.appendChild(buildEpisodeCard(episode));
     });
+    renderBackupHealth();
   }
 
   function deleteEpisode(id) {
@@ -1141,7 +1192,7 @@
     if (!episode) return;
     U.confirm({
       title: t('history.deleteTitle'),
-      body: t('history.deleteBody'),
+      body: [t('history.deleteBody'), backupWarningText()].filter(Boolean).join(' '),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
       danger: true
@@ -1252,7 +1303,46 @@
     });
   }
 
-  function download(filename, text, mime) {
+  function backupStatus() {
+    return C.backupStatus(state.lastBackupAt, state.history.length, Date.now(), BACKUP_INTERVAL_DAYS);
+  }
+
+  function backupWarningText() {
+    return backupStatus().due ? t('backup.deleteWarning') : '';
+  }
+
+  function renderBackupNudge() {
+    var nudge = $('#backupNudge');
+    if (!nudge) return;
+    var status = backupStatus();
+    var show = status.due && state.history.length >= BACKUP_MIN_EPISODES;
+    nudge.hidden = !show;
+    if (show) {
+      $('#backupNudgeText').textContent = t('backup.nudge', { n: state.history.length });
+    }
+  }
+
+  function renderBackupHealth() {
+    var card = $('#backupCard');
+    if (!card) return;
+    var status = backupStatus();
+    var badge = $('#backupBadge');
+    badge.hidden = !status.due;
+    badge.textContent = t('backup.dueBadge');
+    var message;
+    if (status.state === 'empty') message = t('backup.empty');
+    else if (status.state === 'never') message = t('backup.never');
+    else if (status.state === 'stale') message = t('backup.stale', { days: status.daysSince });
+    else if (status.daysSince === 0) message = t('backup.today');
+    else message = t('backup.current', { days: status.daysSince });
+    if (state.lastBackupAt && status.state !== 'empty') {
+      message += ' ' + t('backup.last', { date: dateTimeText(state.lastBackupAt) });
+    }
+    $('#backupStatus').textContent = message;
+    card.classList.toggle('backup-due', status.due);
+  }
+
+  function download(filename, text, mime, message) {
     try {
       var blob = new Blob([text], { type: mime });
       var url = URL.createObjectURL(blob);
@@ -1264,19 +1354,83 @@
       link.click();
       link.remove();
       window.setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-      U.toast(t('history.exported'));
+      U.toast(message || t('history.exported'));
+      return true;
     } catch (error) {
       U.toast(t('errors.exportFailed'), 'warn');
+      return false;
     }
   }
 
   function exportJson() {
     var payload = C.exportPayload(state.settings, state.history);
-    download('hypotimer-' + dateStamp() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+    var ok = download('hypotimer-' + dateStamp() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+    if (ok) {
+      state.lastBackupAt = Date.now();
+      persist();
+      renderBackupHealth();
+      renderBackupNudge();
+    }
   }
 
   function exportCsv() {
     download('hypotimer-' + dateStamp() + '.csv', C.toCsv(state.history), 'text/csv');
+  }
+
+  function addToCalendar() {
+    var episode = state.session.episode;
+    if (!episode) return;
+    var start = state.session.reminderEndsAt && state.session.reminderEndsAt > Date.now()
+      ? state.session.reminderEndsAt
+      : Date.now() + 30 * 60000;
+    start = Math.ceil(start / 60000) * 60000;
+    var ics = C.buildIcs({
+      start: start,
+      end: start + 15 * 60000,
+      now: Date.now(),
+      uid: 'recheck-' + episode.id,
+      title: t('calendar.eventTitle'),
+      description: t('calendar.eventBody')
+    });
+    download(
+      'hypotimer-recheck-' + dateStamp() + '.ics',
+      ics,
+      'text/calendar;charset=utf-8',
+      t('calendar.added', { time: timeText(start) })
+    );
+  }
+
+  function confirmImport(result) {
+    var content = el('div', { class: 'form-stack' });
+    content.appendChild(el('p', { text: t('history.importBody', { n: result.episodes.length }) }));
+    if (result.episodes.length) {
+      var times = result.episodes.map(function (item) { return item.startedAt; });
+      var first = Math.min.apply(null, times);
+      var last = Math.max.apply(null, times);
+      content.appendChild(el('p', {
+        class: 'field-hint',
+        text: t('history.importPreview', { first: dateShort(first), last: dateShort(last) })
+      }));
+      var over = result.episodes.filter(C.episodeOverTreated).length;
+      if (over) {
+        content.appendChild(el('p', {
+          class: 'field-hint',
+          text: t('history.importOver', { n: over })
+        }));
+      }
+    }
+    if (backupStatus().due) {
+      content.appendChild(el('p', { class: 'notice', text: t('backup.deleteWarning') }));
+    }
+    return U.openDialog({
+      title: t('history.importTitle'),
+      content: content,
+      dismissValue: false,
+      actions: [
+        { label: t('common.cancel'), value: false },
+        { label: t('history.importApply'), value: true, primary: true }
+      ]
+    }).then(function (value) { return value === true; });
   }
 
   function showImportError(reasonKey, literalMessage) {
@@ -1307,12 +1461,7 @@
         showImportError(result.reason);
         return;
       }
-      U.confirm({
-        title: t('history.importTitle'),
-        body: t('history.importBody', { n: result.episodes.length }),
-        confirmLabel: t('history.importApply'),
-        cancelLabel: t('common.cancel')
-      }).then(function (ok) {
+      confirmImport(result).then(function (ok) {
         if (!ok) return;
         var existing = Object.create(null);
         state.history.forEach(function (item) { existing[item.id] = true; });
@@ -1347,13 +1496,15 @@
   function deleteAllData() {
     U.confirm({
       title: t('history.deleteAllTitle'),
-      body: t('history.deleteAllBody'),
+      body: [t('history.deleteAllBody'), backupWarningText()].filter(Boolean).join(' '),
       confirmLabel: t('history.deleteAllConfirm'),
       cancelLabel: t('common.cancel'),
       danger: true
     }).then(function (ok) {
       if (!ok) return;
       state.history = [];
+      state.lastBackupAt = null;
+      state.security = sanitizeSecurity(null);
       state.session = { phase: 'IDLE', episode: null, reminderEndsAt: null };
       state.settings = C.sanitizeSettings(null, DEFAULT_SETTINGS);
       state.settings.lang = T.normalizeLang(state.settings.lang);
@@ -1377,6 +1528,7 @@
     var isEmpty = state.history.length === 0;
     $('#statsEmpty').hidden = !isEmpty;
     $('#statsContent').hidden = isEmpty;
+    $('#btnPrintStats').hidden = isEmpty;
     if (isEmpty) {
       U.clear($('#chartWeeks'));
       U.clear($('#chartTags'));
@@ -1384,6 +1536,7 @@
       U.clear($('#chartTagsData'));
       return;
     }
+    renderInsights();
     $('#statsCount').textContent = String(stats.totalEpisodes);
     $('#statAvgCarbs').textContent = gramsValue(stats.avgCarbs);
     $('#statOverPct').textContent = Math.round(stats.overPct) + '%';
@@ -1436,6 +1589,136 @@
     }
   }
 
+  function timeZoneLabel() {
+    var zone = 'local';
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+    } catch (error) { /* keep fallback */ }
+    var offsetMinutes = -new Date().getTimezoneOffset();
+    var sign = offsetMinutes >= 0 ? '+' : '-';
+    var abs = Math.abs(offsetMinutes);
+    var hours = String(Math.floor(abs / 60)).padStart(2, '0');
+    var minutes = String(abs % 60).padStart(2, '0');
+    return { zone: zone, offset: 'UTC' + sign + hours + ':' + minutes };
+  }
+
+  function renderInsights() {
+    var trend = C.computeTrend(state.history, { weeks: 8, now: Date.now() });
+    var zone = timeZoneLabel();
+    $('#statsTimeZone').textContent = t('insights.timeZone', {
+      zone: zone.zone,
+      offset: zone.offset
+    });
+    var text;
+    if (!trend.available) {
+      text = t('insights.insufficient', { n: 4 });
+      $('#statsTrendCarbs').textContent = '';
+    } else {
+      if (trend.currentCount === trend.previousCount) {
+        text = t('insights.same', { current: trend.currentCount });
+      } else if (trend.currentCount > trend.previousCount) {
+        text = t('insights.increase', {
+          pct: fmtNum(Math.abs(trend.deltaPct), 1),
+          current: trend.currentCount,
+          previous: trend.previousCount
+        });
+      } else {
+        text = t('insights.decrease', {
+          pct: fmtNum(Math.abs(trend.deltaPct), 1),
+          current: trend.currentCount,
+          previous: trend.previousCount
+        });
+      }
+      $('#statsTrendCarbs').textContent = t('insights.carbsTrend', {
+        current: gramsValue(trend.currentAvgCarbs),
+        previous: gramsValue(trend.previousAvgCarbs)
+      });
+    }
+    $('#statsTrend').textContent = text;
+  }
+
+  /* ---------- printable clinician summary ---------- */
+
+  function renderPrintReport(kind) {
+    var now = Date.now();
+    var stats = C.computeStats(state.history, { weeks: 8, now: now });
+    var zone = timeZoneLabel();
+    $('#printTitle').textContent = kind === 'stats' ? t('report.statsTitle') : t('report.historyTitle');
+    $('#printMeta').textContent = t('report.generated', {
+      date: dateTimeText(now),
+      zone: zone.zone + ' (' + zone.offset + ')'
+    });
+    $('#printDisclaimer').textContent = t('report.disclaimer');
+
+    var summary = $('#printSummary');
+    U.clear(summary);
+    var facts = el('dl', { class: 'print-facts' });
+    [
+      [t('stats.episodes'), String(stats.totalEpisodes)],
+      [t('stats.avgCarbs'), gramsValue(stats.avgCarbs)],
+      [t('stats.overPct'), Math.round(stats.overPct) + '% (' + stats.overCount + '/' + stats.totalEpisodes + ')'],
+      [t('stats.avgRecovery'), stats.avgRecoveryMs ? durationText(stats.avgRecoveryMs) : t('stats.none')]
+    ].forEach(function (pair) {
+      var item = el('div');
+      item.appendChild(el('dt', { text: pair[0] }));
+      item.appendChild(el('dd', { text: pair[1] }));
+      facts.appendChild(item);
+    });
+    summary.appendChild(facts);
+
+    var body = $('#printBody');
+    U.clear(body);
+    var rows = state.history.slice(0, 200);
+    if (!rows.length) {
+      body.appendChild(el('p', { class: 'muted', text: t('report.noEpisodes') }));
+      return;
+    }
+    var table = el('table', { class: 'print-table' });
+    table.appendChild(el('caption', { text: t('report.tableCaption') }));
+    var head = el('thead');
+    var headRow = el('tr');
+    [
+      t('report.date'),
+      t('resolved.lowest'),
+      t('resolved.cycles'),
+      t('resolved.carbs'),
+      t('resolved.recovery'),
+      t('history.overBadge')
+    ].forEach(function (label) {
+      headRow.appendChild(el('th', { text: label, attrs: { scope: 'col' } }));
+    });
+    head.appendChild(headRow);
+    table.appendChild(head);
+    var tbody = el('tbody');
+    rows.forEach(function (episode) {
+      var item = C.episodeSummary(episode);
+      var tr = el('tr');
+      tr.appendChild(el('th', { text: dateTimeText(episode.startedAt), attrs: { scope: 'row' } }));
+      tr.appendChild(el('td', { text: item.lowestMgdl == null ? t('resolved.noReading') : glucoseWithUnit(item.lowestMgdl) }));
+      tr.appendChild(el('td', { text: String(item.cycles) }));
+      tr.appendChild(el('td', { text: gramsValue(item.totalCarbs) }));
+      tr.appendChild(el('td', { text: durationText(item.durationMs) }));
+      tr.appendChild(el('td', { text: item.overTreated ? t('common.yes') : t('common.no') }));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    body.appendChild(table);
+    if (state.history.length > rows.length) {
+      body.appendChild(el('p', { class: 'muted small', text: t('report.limited', { n: rows.length }) }));
+    }
+  }
+
+  function printReport(kind) {
+    renderPrintReport(kind);
+    window.setTimeout(function () {
+      try {
+        window.print();
+      } catch (error) {
+        U.toast(t('report.failed'), 'warn');
+      }
+    }, 60);
+  }
+
   /* ---------- settings ---------- */
 
   function renderLanguageOptions() {
@@ -1476,7 +1759,9 @@
     });
     renderPresetEditor();
     renderNotifyStatus();
+    renderLockSettings();
     $('#storageNote').textContent = S.isPersistent() ? t('settings.dataHint') : t('errors.storage');
+    $('#versionInfo').textContent = t('settings.version', { version: C.VERSION });
   }
 
   function renderPresetEditor() {
@@ -1694,6 +1979,41 @@
     });
   }
 
+  function suggestedBrowserLanguage() {
+    var list = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || ''];
+    for (var i = 0; i < list.length; i += 1) {
+      var code = String(list[i] || '').toLowerCase().replace('_', '-');
+      for (var j = 0; j < T.languages.length; j += 1) {
+        var supported = T.languages[j].code;
+        if (code === supported || code.indexOf(supported + '-') === 0) return supported;
+      }
+    }
+    return null;
+  }
+
+  function updateOnboardingSuggestion(dialog) {
+    var suggested = suggestedBrowserLanguage();
+    var hint = $('#onboardingLangHint');
+    $$('.chip-tag', dialog).forEach(function (tag) { tag.remove(); });
+    if (!suggested || suggested === T.defaultLang || state.settings.lang !== T.defaultLang) {
+      if (hint) hint.hidden = true;
+      return;
+    }
+    var label = T.getLanguage(suggested).label;
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = t('onboarding.langSuggested', { language: label });
+    }
+    $$('[data-lang]', dialog).forEach(function (button) {
+      if (button.dataset.lang !== suggested) return;
+      button.classList.add('is-suggested');
+      button.setAttribute('aria-describedby', 'onboardingLangHint');
+      button.appendChild(el('span', { class: 'chip-tag', text: t('onboarding.suggested') }));
+    });
+  }
+
   function showOnboarding() {
     var dialog = $('#onboarding');
     var check = $('#onboardCheck');
@@ -1701,6 +2021,7 @@
     check.checked = false;
     accept.disabled = true;
     renderOnboardingLanguages(dialog);
+    updateOnboardingSuggestion(dialog);
     dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
     check.addEventListener('change', function () {
       accept.disabled = !check.checked;
@@ -1710,7 +2031,7 @@
       state.onboarded = true;
       persist();
       try { dialog.close(); } catch (error) { dialog.removeAttribute('open'); }
-      startPhase();
+      bootApp();
     });
     $$('[data-lang]', dialog).forEach(function (button) {
       button.addEventListener('click', function () {
@@ -1722,6 +2043,7 @@
         $$('[data-lang]', dialog).forEach(function (item) {
           item.setAttribute('aria-pressed', String(item.dataset.lang === state.settings.lang));
         });
+        updateOnboardingSuggestion(dialog);
       });
       button.setAttribute('aria-pressed', String(button.dataset.lang === state.settings.lang));
     });
@@ -1730,6 +2052,384 @@
     } catch (error) {
       dialog.setAttribute('open', '');
     }
+  }
+
+  /* ---------- app lock ---------- */
+
+  function lockSupported() {
+    return !!(window.crypto && window.crypto.subtle && window.TextEncoder);
+  }
+
+  function bytesToHex(bytes) {
+    return Array.prototype.map.call(bytes, function (byte) {
+      return ('0' + byte.toString(16)).slice(-2);
+    }).join('');
+  }
+
+  function randomHex(count) {
+    var bytes = new Uint8Array(count);
+    window.crypto.getRandomValues(bytes);
+    return bytesToHex(bytes);
+  }
+
+  function pinHash(pin, salt) {
+    var encoder = new TextEncoder();
+    return window.crypto.subtle.importKey(
+      'raw',
+      encoder.encode(String(pin)),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    ).then(function (key) {
+      return window.crypto.subtle.deriveBits({
+        name: 'PBKDF2',
+        salt: encoder.encode(salt),
+        iterations: 120000,
+        hash: 'SHA-256'
+      }, key, 256);
+    }).then(function (bits) {
+      return bytesToHex(new Uint8Array(bits));
+    });
+  }
+
+  function renderLockSettings() {
+    var status = $('#lockStatus');
+    var setup = $('#btnLockSetup');
+    var disable = $('#btnLockDisable');
+    if (!status || !setup || !disable) return;
+    if (!lockSupported()) {
+      status.textContent = t('lock.unsupported');
+      setup.textContent = t('lock.set');
+      setup.disabled = true;
+      disable.hidden = true;
+      return;
+    }
+    setup.disabled = false;
+    if (state.security.enabled) {
+      status.textContent = t('lock.statusOn');
+      setup.textContent = t('lock.change');
+      disable.hidden = false;
+    } else {
+      status.textContent = t('lock.statusOff');
+      setup.textContent = t('lock.set');
+      disable.hidden = true;
+    }
+  }
+
+  function lockField(label, autocomplete) {
+    var field = el('label', { class: 'field' });
+    field.appendChild(el('span', { class: 'field-label', text: label }));
+    var input = el('input', {
+      type: 'password',
+      inputmode: 'numeric',
+      pattern: '[0-9]*',
+      maxlength: '8',
+      class: 'input lock-input',
+      autocomplete: autocomplete || 'off',
+      attrs: { 'aria-label': label }
+    });
+    field.appendChild(input);
+    return { field: field, input: input };
+  }
+
+  function saveNewPin(newPin, confirmPin, error, currentPin) {
+    if (!/^\d{4,8}$/.test(newPin)) {
+      error.textContent = t('lock.pinRule');
+      error.hidden = false;
+      return;
+    }
+    if (newPin !== confirmPin) {
+      error.textContent = t('lock.pinMismatch');
+      error.hidden = false;
+      return;
+    }
+    var salt = randomHex(16);
+    pinHash(newPin, salt).then(function (hash) {
+      state.security = {
+        enabled: true,
+        salt: salt,
+        hash: hash,
+        updatedAt: Date.now(),
+        failedAttempts: 0,
+        lockedUntil: 0
+      };
+      persist();
+      var dialog = $('#appDialog');
+      if (dialog && dialog.open) dialog.close();
+      renderLockSettings();
+      U.toast(currentPin ? t('lock.changed') : t('lock.enabled'));
+    }).catch(function () {
+      error.textContent = t('lock.unsupported');
+      error.hidden = false;
+    });
+  }
+
+  function openLockSetupDialog() {
+    if (!lockSupported()) {
+      U.toast(t('lock.unsupported'), 'warn');
+      return;
+    }
+    var changing = state.security.enabled;
+    var content = el('div', { class: 'form-stack' });
+    var current = changing ? lockField(t('lock.current'), 'current-password') : null;
+    var next = lockField(t('lock.new'), 'new-password');
+    var again = lockField(t('lock.confirm'), 'new-password');
+    if (current) content.appendChild(current.field);
+    content.appendChild(next.field);
+    content.appendChild(again.field);
+    content.appendChild(el('p', { class: 'field-hint', text: t('lock.pinHint') }));
+    var error = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+    error.hidden = true;
+    content.appendChild(error);
+    U.openDialog({
+      title: changing ? t('lock.changeTitle') : t('lock.setTitle'),
+      content: content,
+      dismissValue: null,
+      actions: [
+        { label: t('common.cancel'), value: null },
+        {
+          label: t('common.save'),
+          value: 'save',
+          primary: true,
+          onClick: function () {
+            var newPin = next.input.value;
+            if (!/^\d{4,8}$/.test(newPin)) {
+              error.textContent = t('lock.pinRule');
+              error.hidden = false;
+              next.input.focus();
+              return false;
+            }
+            if (newPin !== again.input.value) {
+              error.textContent = t('lock.pinMismatch');
+              error.hidden = false;
+              again.input.focus();
+              return false;
+            }
+            if (changing) {
+              pinHash(current.input.value, state.security.salt).then(function (hash) {
+                if (hash !== state.security.hash) {
+                  error.textContent = t('lock.wrongPin');
+                  error.hidden = false;
+                  current.input.focus();
+                  return;
+                }
+                saveNewPin(newPin, again.input.value, error, true);
+              }).catch(function () {
+                error.textContent = t('lock.unsupported');
+                error.hidden = false;
+              });
+              return false;
+            }
+            saveNewPin(newPin, again.input.value, error, false);
+            return false;
+          }
+        }
+      ]
+    });
+  }
+
+  function openLockDisableDialog() {
+    if (!state.security.enabled) return;
+    var content = el('div', { class: 'form-stack' });
+    var current = lockField(t('lock.current'), 'current-password');
+    content.appendChild(current.field);
+    var error = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+    error.hidden = true;
+    content.appendChild(error);
+    U.openDialog({
+      title: t('lock.disableTitle'),
+      content: content,
+      dismissValue: null,
+      actions: [
+        { label: t('common.cancel'), value: null },
+        {
+          label: t('lock.disable'),
+          value: 'disable',
+          danger: true,
+          onClick: function () {
+            pinHash(current.input.value, state.security.salt).then(function (hash) {
+              if (hash !== state.security.hash) {
+                error.textContent = t('lock.wrongPin');
+                error.hidden = false;
+                current.input.focus();
+                return;
+              }
+              state.security = sanitizeSecurity(null);
+              persist();
+              var dialog = $('#appDialog');
+              if (dialog && dialog.open) dialog.close();
+              renderLockSettings();
+              U.toast(t('lock.disabledToast'));
+            }).catch(function () {
+              error.textContent = t('lock.unsupported');
+              error.hidden = false;
+            });
+            return false;
+          }
+        }
+      ]
+    });
+  }
+
+  function setMainInert(inert) {
+    ['#main', '.app-bar', '#emergencyStrip', '#updateBar'].forEach(function (selector) {
+      var node = $(selector);
+      if (!node) return;
+      if (inert) node.setAttribute('inert', '');
+      else node.removeAttribute('inert');
+    });
+  }
+
+  function showLockScreen() {
+    var dialog = $('#lockScreen');
+    if (!dialog || !lockSupported()) {
+      startPhase();
+      applyPendingAction();
+      return;
+    }
+    document.body.classList.add('is-locked');
+    setMainInert(true);
+    lockAttempts = state.security.failedAttempts || 0;
+    lockWaitUntil = state.security.lockedUntil || 0;
+    if (lockWaitUntil <= Date.now()) {
+      lockAttempts = 0;
+      lockWaitUntil = 0;
+      state.security.failedAttempts = 0;
+      state.security.lockedUntil = 0;
+    }
+    $('#lockPin').value = '';
+    forgotArmed = false;
+    $('#btnLockForgot').textContent = t('lock.forgot');
+    $('#lockError').hidden = true;
+    $('#lockWait').hidden = true;
+    $('#btnUnlock').disabled = false;
+    $('#lockPin').disabled = false;
+    if (!dialog.dataset.bound) {
+      dialog.dataset.bound = 'true';
+      dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
+      $('#btnUnlock').addEventListener('click', attemptUnlock);
+      $('#lockPin').addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          attemptUnlock();
+        }
+      });
+      $('#btnLockForgot').addEventListener('click', handleForgotPin);
+    }
+    try {
+      dialog.showModal();
+    } catch (error) {
+      document.body.classList.remove('is-locked');
+      setMainInert(false);
+      startPhase();
+      applyPendingAction();
+      return;
+    }
+    if (lockWaitUntil > Date.now()) startLockCooldown(lockWaitUntil);
+    else window.setTimeout(function () { $('#lockPin').focus(); }, 60);
+  }
+
+  function finishUnlock() {
+    var dialog = $('#lockScreen');
+    try { if (dialog) dialog.close(); } catch (error) { /* already closed */ }
+    document.body.classList.remove('is-locked');
+    setMainInert(false);
+    lockAttempts = 0;
+    lockWaitUntil = 0;
+    state.security.failedAttempts = 0;
+    state.security.lockedUntil = 0;
+    persist();
+    if (lockAttemptTimer) {
+      window.clearTimeout(lockAttemptTimer);
+      lockAttemptTimer = null;
+    }
+    startPhase();
+    applyPendingAction();
+  }
+
+  function startLockCooldown(until) {
+    lockWaitUntil = typeof until === 'number' && until > Date.now()
+      ? until
+      : Date.now() + LOCK_COOLDOWN_MS;
+    $('#lockPin').disabled = true;
+    $('#btnUnlock').disabled = true;
+    function tick() {
+      var remaining = Math.ceil((lockWaitUntil - Date.now()) / 1000);
+      if (remaining <= 0) {
+        lockAttempts = 0;
+        lockWaitUntil = 0;
+        state.security.failedAttempts = 0;
+        state.security.lockedUntil = 0;
+        persist();
+        $('#lockPin').disabled = false;
+        $('#btnUnlock').disabled = false;
+        $('#lockWait').hidden = true;
+        $('#lockError').hidden = true;
+        $('#lockPin').focus();
+        return;
+      }
+      $('#lockWait').hidden = false;
+      $('#lockWait').textContent = t('lock.cooldown', { seconds: remaining });
+      lockAttemptTimer = window.setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
+  function attemptUnlock() {
+    if (Date.now() < lockWaitUntil) return;
+    var input = $('#lockPin');
+    var pin = input.value;
+    var error = $('#lockError');
+    if (!/^\d{4,8}$/.test(pin)) {
+      error.textContent = t('lock.pinRule');
+      error.hidden = false;
+      input.focus();
+      return;
+    }
+    $('#btnUnlock').disabled = true;
+    pinHash(pin, state.security.salt).then(function (hash) {
+      if (hash === state.security.hash) {
+        finishUnlock();
+        return;
+      }
+      lockAttempts += 1;
+      state.security.failedAttempts = lockAttempts;
+      $('#btnUnlock').disabled = false;
+      input.value = '';
+      if (lockAttempts >= LOCK_MAX_ATTEMPTS) {
+        state.security.lockedUntil = Date.now() + LOCK_COOLDOWN_MS;
+        persist();
+        error.textContent = t('lock.tooMany');
+        error.hidden = false;
+        startLockCooldown(state.security.lockedUntil);
+      } else {
+        persist();
+        error.textContent = t('lock.wrongPin');
+        error.hidden = false;
+        input.focus();
+      }
+    }).catch(function () {
+      $('#btnUnlock').disabled = false;
+      error.textContent = t('lock.unsupported');
+      error.hidden = false;
+    });
+  }
+
+  function handleForgotPin() {
+    var button = $('#btnLockForgot');
+    if (!forgotArmed) {
+      forgotArmed = true;
+      button.textContent = t('lock.forgotConfirm');
+      if (forgotTimer) window.clearTimeout(forgotTimer);
+      forgotTimer = window.setTimeout(function () {
+        forgotArmed = false;
+        button.textContent = t('lock.forgot');
+      }, 6000);
+      return;
+    }
+    if (forgotTimer) window.clearTimeout(forgotTimer);
+    S.remove(STATE_KEY);
+    window.location.reload();
   }
 
   /* ---------- startup ---------- */
@@ -1763,14 +2463,82 @@
     }
   }
 
+  function applyPendingAction() {
+    if (!pendingAction || !state.onboarded) return;
+    var action = pendingAction;
+    pendingAction = null;
+    if (window.history && window.history.replaceState) {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.delete('action');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      } catch (error) { /* keep the URL */ }
+    }
+    if (state.session.phase !== 'IDLE') return;
+    if (action === 'start') {
+      openStart();
+    } else if (action === 'history') {
+      view = 'history';
+      render();
+    } else if (action === 'settings') {
+      openSettingsView();
+    }
+  }
+
+  function bootApp() {
+    if (state.security.enabled) {
+      showLockScreen();
+      return;
+    }
+    startPhase();
+    applyPendingAction();
+  }
+
+  function showUpdateBar() {
+    if (updateState.dismissed) return;
+    var bar = $('#updateBar');
+    if (!bar) return;
+    bar.hidden = false;
+  }
+
+  function reloadForUpdate() {
+    updateState.reloading = true;
+    if (updateState.registration && updateState.registration.waiting) {
+      updateState.registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    window.setTimeout(function () { window.location.reload(); }, 250);
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     var secure = location.protocol === 'https:' ||
       location.hostname === 'localhost' ||
       location.hostname === '127.0.0.1';
     if (!secure) return;
+    updateState.hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!updateState.hadController) {
+        updateState.hadController = true;
+        return;
+      }
+      if (updateState.reloading) return;
+      showUpdateBar();
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function (error) {
+      navigator.serviceWorker.register('sw.js').then(function (registration) {
+        updateState.registration = registration;
+        if (registration.waiting && navigator.serviceWorker.controller) showUpdateBar();
+        registration.addEventListener('updatefound', function () {
+          var worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', function () {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBar();
+            }
+          });
+        });
+        registration.update().catch(function () { /* offline is fine */ });
+      }).catch(function (error) {
         console.warn('[Hypo Timer] Service worker registration failed.', error);
       });
     });
@@ -1786,6 +2554,18 @@
     $('#btnOpenSettings').addEventListener('click', openSettingsView);
     $('#btnReminderCancel').addEventListener('click', cancelReminder);
     $('#btnDismissStorage').addEventListener('click', dismissStorageWarning);
+    $('#btnUpdateReload').addEventListener('click', reloadForUpdate);
+    $('#btnUpdateLater').addEventListener('click', function () {
+      updateState.dismissed = true;
+      $('#updateBar').hidden = true;
+    });
+    $('#btnBackupNow').addEventListener('click', exportJson);
+    $('#btnBackupNudge').addEventListener('click', exportJson);
+    $('#btnAddCalendar').addEventListener('click', addToCalendar);
+    $('#btnPrintHistory').addEventListener('click', function () { printReport('history'); });
+    $('#btnPrintStats').addEventListener('click', function () { printReport('stats'); });
+    $('#btnLockSetup').addEventListener('click', openLockSetupDialog);
+    $('#btnLockDisable').addEventListener('click', openLockDisableDialog);
 
     $('#btnStartBack').addEventListener('click', function () {
       view = phaseToView();
@@ -1918,6 +2698,22 @@
     $('#btnResetSettings').addEventListener('click', resetSettings);
 
     document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      var wasHiddenAt = hiddenAt;
+      hiddenAt = null;
+      var lockDialog = $('#lockScreen');
+      var appDialog = $('#appDialog');
+      var onboarding = $('#onboarding');
+      if (state.security.enabled && state.onboarded && wasHiddenAt &&
+        Date.now() - wasHiddenAt > AUTO_LOCK_MS && state.session.phase === 'IDLE' &&
+        lockDialog && !lockDialog.open && appDialog && !appDialog.open &&
+        onboarding && !onboarding.open) {
+        showLockScreen();
+        return;
+      }
       if (document.visibilityState === 'visible') {
         if (state.session.phase === 'TREATING') {
           requestWake();
@@ -1968,7 +2764,7 @@
     renderNotifyStatus();
     renderStorageWarning();
     if (!state.onboarded) showOnboarding();
-    else startPhase();
+    else bootApp();
     window.setInterval(function () {
       checkReminder();
       if (state.session.reminderEndsAt && view === 'home') renderReminderBanner();

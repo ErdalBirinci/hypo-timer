@@ -7,12 +7,13 @@
     <a href="https://erdalbirinci.github.io/hypo-timer/"><img src="https://img.shields.io/badge/Open_the_app-GitHub_Pages-0F766E?style=for-the-badge&logo=github&logoColor=white" alt="Open Hypo Timer on GitHub Pages"></a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/tests-38%2F38-2E7D5B?style=flat-square" alt="38 of 38 tests pass">
+    <img src="https://img.shields.io/badge/tests-42%2F42-2E7D5B?style=flat-square" alt="42 of 42 tests pass">
     <img src="https://img.shields.io/badge/languages-6-0F766E?style=flat-square" alt="Six languages">
     <img src="https://img.shields.io/badge/offline-PWA-0F766E?style=flat-square" alt="Offline PWA">
     <img src="https://img.shields.io/badge/data-stays_on_device-2E7D5B?style=flat-square" alt="Data stays on the device">
   </p>
   <p><sub>English · Türkçe · Español · Deutsch · Français · Português</sub></p>
+  <p><a href="https://erdalbirinci.github.io/hypo-timer/landing.html">Proje tanıtım sayfası (Türkçe) →</a></p>
 </div>
 
 > [!IMPORTANT]
@@ -53,6 +54,19 @@ Hypo Timer is a small, installable guide for the first minutes of a low glucose 
 - **English is the default. Turkish, Spanish, German, French and Portuguese are included.**
 - **No build step. No npm. No third-party scripts or fonts.**
 
+## What is new in 1.1.0
+
+- Backup health with a last-backup date, a due reminder, a warning before delete/import and an import date-range preview.
+- A downloadable `.ics` recheck reminder for the phone calendar.
+- Time-zone-aware eight-week trend with a low-data guard and no causal claim.
+- Printable clinician summary with a `Print / PDF` button in History and Insights.
+- Update notice, version number and a reload control that never reloads during an active episode without a tap.
+- Browser-language suggestion during onboarding; English stays the default until the user chooses.
+- PWA shortcuts for Start treatment, History and Settings (`?action=start|history|settings`).
+- Optional PIN app lock with a salted PBKDF2 hash, attempt cooldown, auto-lock after 5 minutes in the background and an erase-only recovery path.
+- Accessibility and human-validation protocols in [`docs/accessibility.md`](docs/accessibility.md) and [`docs/validation.md`](docs/validation.md).
+- Six-language copy expanded to 342 keys per pack, with equal placeholders.
+
 <p align="center"><a href="#features">Features</a> · <a href="#safety-and-scope">Safety</a> · <a href="#privacy">Privacy</a> · <a href="#tests">Tests</a> · <a href="#live-deployment">Deploy</a></p>
 
 ---
@@ -68,11 +82,16 @@ Hypo Timer is a small, installable guide for the first minutes of a low glucose 
 - **Timer end alert:** repeating Web Audio beep pattern, vibration pattern, and a system notification through the service worker when permission is granted. Stops only when dismissed.
 - **Recheck screen:** unit-aware keypad, plausibility validation 20–600 mg/dL, “Still low” repeat flow, and a skip option with neutral copy.
 - **Episode summary:** cycles, total carbs, readings, lowest value, duration, over-treated badge, note, tags, and an optional 30/60-minute recheck reminder with the same alarm.
-- **History:** edit and delete episodes, JSON export/import with schema validation, CSV export for a clinician, delete all data with confirmation.
-- **Insights:** saved episodes, episodes per week (8 weeks), average carbs per episode, over-treated percentage, average time to recovery, most common tags. Charts are hand-drawn SVG.
-- **Settings:** language, units, low threshold, grams per treatment, wait minutes, over-treatment margin, preset editor, sound, vibration, notifications, emergency number, theme, large text, reset.
-- **Offline PWA:** cache-first service worker, versioned cache, old cache cleanup, manifest and maskable icons.
-- **Accessibility:** semantic landmarks, 56 px minimum controls, visible focus, keyboard operation, `aria-live` announcements for milestones and alerts, reduced-motion support, light/dark/high-contrast token sets, large-text mode.
+- **History:** edit and delete episodes, JSON export/import with schema validation, import preview with date range and over-treatment count, CSV export for a clinician, delete all data with confirmation.
+- **Backup health:** last successful JSON backup, “current / never / stale” status, a due badge after 30 days, a backup button and a warning before delete or import when no recent backup exists.
+- **Calendar reminder:** a one-tap `.ics` file for the next recheck, with a 15-minute event and an alarm at the start.
+- **Insights:** saved episodes, episodes per week (8 weeks), average carbs per episode, over-treated percentage, average time to recovery, most common tags, plus an eight-week period comparison with an explicit low-data message. The time-zone line names the device zone and UTC offset. Charts are hand-drawn SVG.
+- **Clinician summary:** `Print / PDF` builds a local, print-only report with the episode table, summary values, generation time, time zone and a non-device disclaimer.
+- **Settings:** language, units, low threshold, grams per treatment, wait minutes, over-treatment margin, preset editor, sound, vibration, notifications, emergency number, theme, large text, app lock, reset and version.
+- **App lock:** optional 4–8 digit PIN, salted PBKDF2 hash, five-attempt cooldown, launch lock and auto-lock after 5 minutes hidden when no episode is active. The data is hidden, not encrypted; a forgotten PIN can only be recovered by erasing the app data.
+- **Offline PWA:** cache-first service worker, versioned cache, old cache cleanup, manifest, maskable icons, three app shortcuts and an in-app update bar.
+- **Language suggestion:** onboarding marks the browser language as suggested while keeping English selected. It does not change the language by itself.
+- **Accessibility:** semantic landmarks, 56 px minimum controls, visible focus, keyboard operation, `aria-live` announcements for milestones and alerts, reduced-motion support, light/dark/high-contrast token sets, large-text mode. The real-device checklist is in [`docs/accessibility.md`](docs/accessibility.md).
 
 ---
 
@@ -102,10 +121,11 @@ Hypo Timer is a small, installable guide for the first minutes of a low glucose 
 - No network requests after the app shell loads. The CSP meta tag sets `connect-src 'none'`.
 - All data stays on the device in `localStorage` under `hypotimer.state.v1`, read and written through a guarded wrapper with an in-memory fallback.
 - If storage is blocked, full, or unreadable, the app keeps working and shows a dismissible warning bar. The bar also warns when another tab changes the same storage, because the last writer wins.
-- Export and import are manual, local file operations. Nothing is uploaded.
+- Export and import are manual, local file operations. Nothing is uploaded. A JSON export is the only full backup; CSV and print output are not restorable backups.
 - Clearing site data or uninstalling the PWA deletes the history. Export a JSON backup first if the data matters to you.
+- The optional app lock stores only a random salt and a PBKDF2-SHA-256 hash of the PIN, not the PIN itself. The lock hides the interface on launch and after 5 minutes in the background when no episode is active. It is **not encryption**: the local data is still readable by anyone with access to the device and developer tools.
 
-Data stored: settings, saved episodes (readings, carbs, tags, notes, timestamps), an optional reminder timestamp, and an onboarding flag. Nothing else.
+Data stored: settings, saved episodes (readings, carbs, tags, notes, timestamps), an optional reminder timestamp, the last backup timestamp, the optional PIN salt and hash, and an onboarding flag. Nothing else. The PIN hash is never included in a JSON backup.
 
 ---
 
@@ -129,6 +149,8 @@ icons/generate-icons.mjs    dev-only, dependency-free PNG exporter
 tests.html                  browser test runner
 tests.js                    self-tests for the pure functions
 docs/screenshots/           README gallery (synthetic demo data)
+docs/accessibility.md       accessibility protocol and current gaps
+docs/validation.md          user test and six-language clinical review protocol
 .nojekyll                   keep GitHub Pages static
 .gitignore                  local tool and OS files
 README.md                   this file
@@ -248,8 +270,11 @@ The script draws the same geometry as the SVGs with 4× supersampling and encode
 - Units are a display choice. Readings are stored canonically in mg/dL using `1 mmol/L = 18.016 mg/dL`; switching units mid-episode converts every displayed value.
 - Presets are grams plus a label; an empty label falls back to the built-in translation. Up to 8 presets.
 - Over-treatment is a **warning**, never a lock: the entry is logged after a confirm tap.
-- “Delete all data” resets episodes and settings, keeps the onboarding acknowledgement, and clears the stored state before writing fresh defaults.
-- Import merges episodes (IDs are de-duplicated) and **replaces settings** with the file's settings. The confirmation dialog says so.
+- “Delete all data” resets episodes, settings, the backup timestamp and the app lock, keeps the onboarding acknowledgement, and clears the stored state before writing fresh defaults.
+- Import merges episodes (IDs are de-duplicated) and **replaces settings** with the file's settings. The confirmation dialog shows the date range and over-treatment count, and warns if no recent backup exists. The PIN is never imported or exported.
+- A JSON export updates the backup timestamp only after the browser accepts the download. A CSV export does not count as a backup.
+- The optional app lock is checked before the app renders records. If the PIN is forgotten, the only recovery is erasing all app data from the lock screen. This is stated in the UI.
+- Update checks are manual-tap only: a new service worker shows a bar, and the app reloads only when the user taps **Reload**.
 - CSV notes and labels that start with `=`, `+`, `-` or `@` are prefixed with an apostrophe, so a spreadsheet cannot execute them as formulas.
 
 ### JSON shape (version 1)
@@ -303,12 +328,15 @@ Import accepts this object or a bare array of episodes. It rejects unknown app m
 - Charts expose `role="img"` with a summary label and are followed by a visually hidden data table with the same week and tag values.
 - History edit and delete buttons include the episode date in their accessible name, so repeated buttons are distinguishable.
 - The timer is exposed as a named group with readable remaining time; milestones are announced, not every tick.
+- The app-lock dialog is modal, prevents Escape dismissal, and sets the app shell `inert` plus hidden so records are not reachable behind it.
+- The update bar is a polite status region; print output is hidden on screen and shown only through `@media print`.
+- The full real-device protocol and the list of checks that are still pending are in [`docs/accessibility.md`](docs/accessibility.md).
 
 ---
 
 ## Languages
 
-English is the default. Six packs ship: English, Türkçe, Español, Deutsch, Français and Português. A saved language choice is kept for returning users. Each pack has the same 266 keys and placeholders.
+English is the default. Six packs ship: English, Türkçe, Español, Deutsch, Français and Português. A saved language choice is kept for returning users. Each pack has the same 342 keys and placeholders. Onboarding marks the browser language as suggested but does not change the default without a tap.
 
 Adding a language needs no UI or state-machine changes:
 
@@ -336,6 +364,9 @@ The runner returns `{ total, passed, failed, results }` and prints failures in t
 - State-machine transitions, including the forbidden ones.
 - Episode creation, carbs, totals, undo (including across cycles), repeat cycles, readings, lowest value, duration, summaries.
 - Stats buckets, averages, over-treated percentage, tag ranking, empty input.
+- Eight-week trend windows, previous-period comparison, low-data guard and rounding.
+- Backup state transitions: empty, never, current, stale; 30-day due rule.
+- ICS structure, UTC timestamps, escaping, alarm and CRLF ending.
 - Settings sanitising: ranges, units fallback, presets, emergency number.
 - Import validation: bad shapes, newer versions, duplicate/invalid entries, tags, notes, recomputed over-treatment, arrays.
 - CSV escaping, BOM, empty export, and formula-injection neutralisation.
@@ -344,6 +375,17 @@ The runner returns `{ total, passed, failed, results }` and prints failures in t
 - Six-language registry, native labels, locale and decimal-comma flags.
 - English default, regional language-code normalization and English fallback.
 - Sample translations for Spanish, German, French and Portuguese.
+
+---
+
+## Validation status
+
+The code-level work is complete. Two items in the 1.1.0 plan need people and physical devices, so they are documented, not claimed as done:
+
+- **User test and six-language clinical wording review:** protocol, tasks, success criteria and sign-off table in [`docs/validation.md`](docs/validation.md). No participant or clinician review has been completed.
+- **Accessibility validation:** VoiceOver, TalkBack, 200 % phone zoom and one-hand checklist in [`docs/accessibility.md`](docs/accessibility.md). Browser and layout checks were done; real-device sessions are still pending.
+
+Do not describe the app as clinically validated or accessibility-certified until those rows are signed.
 
 ---
 
@@ -357,7 +399,13 @@ The runner returns `{ total, passed, failed, results }` and prints failures in t
 - **Import replaces settings** from the file (episodes are merged).
 - **No insulin or dose calculation, by design.** The app does not know your insulin, food, or clinical plan.
 - **Browser audio policies** can block the first sound until a user gesture has unlocked audio. The alarm banner and vibration remain.
-- **Service worker updates** are cache-first by design; bump `CACHE_VERSION` for each release.
+- **Service worker updates** are cache-first by design; bump `CACHE_VERSION` for each release. The in-app update bar appears after the new worker takes control, but the app does not reload without a tap.
+- **Human validation is pending.** No moderated user test, clinician sign-off or six-language clinical review has been completed. See [`docs/validation.md`](docs/validation.md).
+- **Real-device accessibility is pending.** VoiceOver, TalkBack, NVDA, 200 % phone zoom and one-hand use have not been tested on physical devices. See [`docs/accessibility.md`](docs/accessibility.md).
+- **The PIN is not encryption.** It is a privacy screen. Local data remains readable with device or developer-tools access. There is no PIN recovery; forgetting it requires erasing all app data.
+- **Backups are manual.** The app reminds you after 30 days and before destructive actions, but it cannot back up by itself.
+- **Calendar import depends on the calendar app.** The `.ics` file is valid and escaped, but Apple Calendar, Google Calendar and Outlook should each be checked before release.
+- **Print/PDF depends on the browser print dialog.** The print stylesheet is local; check the clinic printer or PDF output before relying on it.
 
 ---
 
@@ -424,6 +472,29 @@ Run on a phone and on a desktop browser.
 - [ ] Bad JSON, an empty object, and a newer version each show a clear error.
 - [ ] CSV opens in a spreadsheet with Turkish characters intact (UTF-8 BOM).
 - [ ] Delete one episode, then Delete all data (both ask first).
+- [ ] Export JSON: backup status changes to current and the due badge disappears.
+- [ ] With no recent backup, deleting or importing shows the backup warning.
+- [ ] Import dialog shows the date range and the over-treatment count before applying.
+
+**Calendar, print and trend**
+- [ ] “Add recheck to calendar” downloads a `.ics` file with a VEVENT and opens in the phone calendar.
+- [ ] Print / PDF in History and Insights builds a report with the table and disclaimer.
+- [ ] Trend compares the last 8 weeks with the previous 8 weeks and shows the device time zone.
+- [ ] With fewer than 2 episodes in either period, the trend shows the insufficient-data message.
+
+**App lock and update**
+- [ ] Set a 4-digit PIN, reload: the lock screen appears and the records are hidden.
+- [ ] A wrong PIN shows an error; five wrong attempts start the cooldown.
+- [ ] The correct PIN unlocks and the app renders normally.
+- [ ] Background the app for more than 5 minutes while idle: the lock appears on return.
+- [ ] Forgot PIN requires a second tap before erasing all data.
+- [ ] A new service worker shows the update bar; Reload applies it and Later hides it.
+- [ ] Settings shows the current version.
+
+**PWA shortcuts**
+- [ ] Long-press the installed icon and open Start treatment, History and Settings.
+- [ ] Each shortcut opens the right view; the start shortcut opens the reading screen.
+- [ ] With the app lock on, a shortcut still asks for the PIN first.
 
 **Offline and install**
 - [ ] After one online visit, airplane mode still loads the app and all views.

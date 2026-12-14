@@ -358,6 +358,120 @@
     };
   }
 
+  /* ---------- backup, calendar and trend helpers ---------- */
+
+  function backupStatus(lastBackupAt, episodeCount, now, intervalDays) {
+    var at = isNum(now) ? now : Date.now();
+    var interval = isNum(intervalDays) ? intervalDays : 30;
+    var count = isNum(episodeCount) ? Math.max(0, Math.round(episodeCount)) : 0;
+    if (!count) return { state: 'empty', due: false, daysSince: null };
+    if (!isNum(lastBackupAt) || lastBackupAt <= 0 || lastBackupAt > at + 24 * 60 * 60 * 1000) {
+      return { state: 'never', due: true, daysSince: null };
+    }
+    var days = Math.floor(Math.max(0, at - lastBackupAt) / (24 * 60 * 60 * 1000));
+    if (days >= interval) return { state: 'stale', due: true, daysSince: days };
+    return { state: 'current', due: false, daysSince: days };
+  }
+
+  function icsDate(ms) {
+    return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+
+  function icsEscape(value) {
+    return String(value == null ? '' : value)
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  function icsFold(line) {
+    var text = String(line);
+    var output = [];
+    while (text.length > 73) {
+      output.push(text.slice(0, 73));
+      text = ' ' + text.slice(73);
+    }
+    output.push(text);
+    return output.join('\r\n');
+  }
+
+  function buildIcs(options) {
+    var opts = options || {};
+    var start = isNum(opts.start) ? opts.start : Date.now() + 30 * 60000;
+    var end = isNum(opts.end) && opts.end > start ? opts.end : start + 15 * 60000;
+    var now = isNum(opts.now) ? opts.now : Date.now();
+    var uid = String(opts.uid || ('hypotimer-' + now)).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80) || 'hypotimer';
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Hypo Timer//Recheck reminder//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + uid + '@hypotimer',
+      'DTSTAMP:' + icsDate(now),
+      'DTSTART:' + icsDate(start),
+      'DTEND:' + icsDate(end),
+      'SUMMARY:' + icsEscape(opts.title || 'Recheck glucose'),
+      'DESCRIPTION:' + icsEscape(opts.description || ''),
+      'TRANSP:OPAQUE',
+      'BEGIN:VALARM',
+      'TRIGGER:PT0M',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:' + icsEscape(opts.title || 'Recheck glucose'),
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ];
+    return lines.map(icsFold).join('\r\n') + '\r\n';
+  }
+
+  function computeTrend(episodes, options) {
+    var opts = options || {};
+    var weekCount = isNum(opts.weeks) && opts.weeks > 0 ? Math.round(opts.weeks) : 8;
+    var now = isNum(opts.now) ? opts.now : Date.now();
+    var currentStart = addDays(startOfWeek(now), -7 * (weekCount - 1));
+    var previousStart = addDays(currentStart, -7 * weekCount);
+    var currentEnd = addDays(startOfWeek(now), 7);
+    var list = (Array.isArray(episodes) ? episodes : []).filter(function (episode) {
+      return episode && isNum(episode.startedAt) &&
+        episode.startedAt >= previousStart && episode.startedAt < currentEnd;
+    });
+    var current = list.filter(function (episode) {
+      return episode.startedAt >= currentStart;
+    });
+    var previous = list.filter(function (episode) {
+      return episode.startedAt < currentStart;
+    });
+
+    function avgCarbs(items) {
+      if (!items.length) return 0;
+      var total = items.reduce(function (sum, episode) { return sum + episodeTotal(episode); }, 0);
+      return roundTo(total / items.length, 1);
+    }
+
+    function overPct(items) {
+      if (!items.length) return 0;
+      return roundTo(items.filter(episodeOverTreated).length / items.length * 100, 1);
+    }
+
+    var deltaPct = previous.length
+      ? roundTo((current.length - previous.length) / previous.length * 100, 1)
+      : null;
+    return {
+      weeks: weekCount,
+      currentCount: current.length,
+      previousCount: previous.length,
+      deltaPct: deltaPct,
+      currentAvgCarbs: avgCarbs(current),
+      previousAvgCarbs: avgCarbs(previous),
+      currentOverPct: overPct(current),
+      previousOverPct: overPct(previous),
+      available: current.length >= 2 && previous.length >= 2
+    };
+  }
+
   /* ---------- import / export ---------- */
 
   function asString(value, maxLength) {
@@ -578,6 +692,7 @@
 
   global.HT = global.HT || {};
   global.HT.core = {
+    VERSION: '1.1.0',
     MMOL_TO_MGDL: MMOL_TO_MGDL,
     MIN_MGDL: MIN_MGDL,
     MAX_MGDL: MAX_MGDL,
@@ -617,6 +732,10 @@
     episodeSummary: episodeSummary,
     startOfWeek: startOfWeek,
     computeStats: computeStats,
+    computeTrend: computeTrend,
+    backupStatus: backupStatus,
+    buildIcs: buildIcs,
+    icsDate: icsDate,
     sanitizeSettings: sanitizeSettings,
     validateEpisode: validateEpisode,
     validateImport: validateImport,

@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever a shell file changes, then reload twice. */
 'use strict';
 
-var CACHE_VERSION = 'hypotimer-v16';
+var CACHE_VERSION = 'hypotimer-v20';
 var SCOPE_URL = self.registration.scope;
 var INDEX_URL = new URL('index.html', SCOPE_URL).href;
 
