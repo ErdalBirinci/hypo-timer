@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Hypo Timer">
+  <title>Hypo Timer</title>
+  <rect width="512" height="512" fill="#0B6B60"/>
+  <circle cx="256" cy="256" r="158" fill="none" stroke="#F7F6F2" stroke-width="22"/>
+  <path d="M256 166c0 0 60 70 60 110a60 60 0 1 1-120 0c0-40 60-110 60-110Z" fill="#F7F6F2"/>
+</svg>

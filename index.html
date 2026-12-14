@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta name="theme-color" content="#F7F6F2">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A calm logging and recheck timer for low glucose episodes. All data stays on your device. Not a medical device.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Hypo Timer">
+  <title>Hypo Timer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+  <link rel="mask-icon" href="icons/icon-maskable.svg" color="#0B6B60">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+  <header class="app-bar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="30" height="30" decoding="async">
+      <span class="brand-name" data-i18n="app.name">Hypo Timer</span>
+    </div>
+    <button id="btnOpenSettings" class="icon-btn" type="button" data-i18n-aria="nav.settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.1 13.5a7.7 7.7 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.9 7.9 0 0 0-2.6-1.5L14.2 3H9.8l-.3 2.5A7.9 7.9 0 0 0 6.9 7l-2-.8-1.7 3 1.7 1.3a7.7 7.7 0 0 0 0 3l-1.7 1.3 1.7 3 2-.8a7.9 7.9 0 0 0 2.6 1.5l.3 2.5h4.4l.3-2.5a7.9 7.9 0 0 0 2.6-1.5l2 .8 1.7-3-1.7-1.3Z"/>
+      </svg>
+    </button>
+  </header>
+
+  <div id="emergencyStrip" class="emergency-strip" role="region" aria-label="Emergency warning" hidden>
+    <svg class="emergency-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 2.6 1.9 20.1h20.2L12 2.6Zm0 5.2c.7 0 1.2.6 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0V9c0-.6.5-1.2 1.2-1.2Zm0 9.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/>
+    </svg>
+    <div class="emergency-content">
+      <p id="emergencyText"></p>
+      <a id="emergencyCall" class="emergency-call" href="tel:112">Call 112</a>
+    </div>
+  </div>
+
+  <main id="main" class="main" tabindex="-1">
+
+    <div id="storageWarning" class="storage-warning" role="status" aria-live="polite" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M12 2.6 1.9 20.1h20.2L12 2.6Zm0 5.2c.7 0 1.2.6 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0V9c0-.6.5-1.2 1.2-1.2Zm0 9.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/>
+      </svg>
+      <p id="storageWarningText"></p>
+      <button id="btnDismissStorage" class="btn btn-ghost btn-small storage-dismiss" type="button" data-i18n-aria="storage.dismiss" aria-label="Dismiss warning">×</button>
+    </div>
+
+    <section class="view view-home" data-view="home" aria-labelledby="homeTitle">
+      <div class="hero">
+        <p class="eyebrow" data-i18n="home.eyebrow"></p>
+        <h1 id="homeTitle" class="home-title" data-i18n="home.title"></h1>
+        <p class="home-lede" data-i18n="home.lede"></p>
+        <button id="btnStartTreat" class="btn btn-primary btn-huge btn-wide" type="button" data-i18n="home.startBtn"></button>
+        <p class="hint" data-i18n="home.startHint"></p>
+      </div>
+
+      <div id="reminderBanner" class="reminder-banner" hidden>
+        <p id="reminderText"></p>
+        <button id="btnReminderCancel" class="btn btn-ghost btn-small" type="button"></button>
+      </div>
+
+      <section id="lastEpisode" class="card last-episode" aria-labelledby="lastEpisodeTitle" hidden>
+        <div class="card-head">
+          <h2 id="lastEpisodeTitle" class="section-title" data-i18n="home.lastTitle"></h2>
+          <span id="lastOverBadge" class="badge badge-warn" data-i18n="history.overBadge" hidden></span>
+        </div>
+        <p id="lastEpisodeDate" class="muted small"></p>
+        <dl class="mini-grid">
+          <div class="mini-stat">
+            <dt data-i18n="resolved.lowest"></dt>
+            <dd id="lastLowest"></dd>
+          </div>
+          <div class="mini-stat">
+            <dt data-i18n="resolved.cycles"></dt>
+            <dd id="lastCycles"></dd>
+          </div>
+          <div class="mini-stat">
+            <dt data-i18n="resolved.carbs"></dt>
+            <dd id="lastCarbs"></dd>
+          </div>
+          <div class="mini-stat">
+            <dt data-i18n="resolved.recovery"></dt>
+            <dd id="lastRecovery"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <nav class="quick-links" data-i18n-aria="a11y.nav" aria-label="Main links">
+        <button id="btnHomeHistory" class="btn btn-secondary" type="button" data-i18n="nav.history"></button>
+        <button id="btnHomeStats" class="btn btn-secondary" type="button" data-i18n="nav.insights"></button>
+        <button id="btnHomeSettings" class="btn btn-secondary" type="button" data-i18n="nav.settings"></button>
+      </nav>
+
+      <p class="fineprint" data-i18n="common.notMedicalDevice"></p>
+      <p class="fineprint" data-i18n="common.defaultsOnly"></p>
+    </section>
+
+    <section class="view" data-view="start" aria-labelledby="startTitle" hidden>
+      <div class="view-head">
+        <button id="btnStartBack" class="btn btn-ghost btn-small" type="button">
+          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
+        </button>
+      </div>
+      <h1 id="startTitle" data-i18n="start.title"></h1>
+      <p class="lede" data-i18n="start.subtitle"></p>
+
+      <div class="reading-panel">
+        <p class="field-label" data-i18n="start.displayLabel"></p>
+        <output id="startDisplayValue" class="reading-value">—</output>
+        <p class="unit-note"><span id="startUnit"></span></p>
+      </div>
+
+      <div id="startKeypad" class="keypad"></div>
+      <p id="startError" class="field-error" role="alert" hidden></p>
+      <p id="startRange" class="field-hint"></p>
+
+      <button id="btnStartConfirm" class="btn btn-primary btn-wide" type="button" disabled data-i18n="start.confirm"></button>
+      <button id="btnStartSkip" class="btn btn-secondary btn-wide" type="button" data-i18n="start.skip"></button>
+    </section>
+
+    <section class="view" data-view="treating" aria-labelledby="treatingTitle" hidden>
+      <h1 id="treatingTitle" class="sr-only" data-i18n="treating.title"></h1>
+      <div class="treating-top">
+        <span id="cycleBadge" class="cycle-badge"></span>
+        <p id="treatingWait" class="muted"></p>
+      </div>
+
+      <div id="timerRing" class="timer-ring" role="group" data-i18n-aria="a11y.timer" aria-label="Treatment timer">
+        <svg viewBox="0 0 240 240" class="ring-svg" aria-hidden="true" focusable="false">
+          <circle class="ring-track" cx="120" cy="120" r="104"></circle>
+          <circle id="ringProgress" class="ring-progress" cx="120" cy="120" r="104"></circle>
+        </svg>
+        <div class="timer-face">
+          <div id="timerTime" class="timer-time" role="timer" aria-live="off">15:00</div>
+          <div class="timer-caption" data-i18n="treating.untilRecheck"></div>
+        </div>
+      </div>
+
+      <div class="totals">
+        <div class="total-card">
+          <span class="total-label" data-i18n="treating.cycleTotal"></span>
+          <span id="cycleTotalValue" class="total-value">0 g</span>
+          <span id="cycleProgress" class="total-sub"></span>
+        </div>
+        <div class="total-card">
+          <span class="total-label" data-i18n="treating.episodeTotal"></span>
+          <span id="episodeTotalValue" class="total-value">0 g</span>
+          <span id="episodeTotalHint" class="total-sub"></span>
+        </div>
+      </div>
+
+      <div id="overTreatBanner" class="alert-warn" role="status" aria-live="polite" hidden>
+        <strong data-i18n="overTreat.badge"></strong>
+        <p id="overTreatText"></p>
+      </div>
+
+      <h2 id="logTitle" class="section-title"></h2>
+      <p id="logHint" class="muted small"></p>
+      <div id="presetGrid" class="preset-grid"></div>
+
+      <div class="custom-row">
+        <label for="customGrams" class="sr-only" data-i18n="treating.customLabel"></label>
+        <input id="customGrams" class="input custom-input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="customError">
+        <button id="btnAddCustom" class="btn btn-secondary" type="button"></button>
+      </div>
+      <p id="customError" class="field-error" role="alert" hidden></p>
+
+      <ul id="carbLog" class="log-list" aria-labelledby="logTitle"></ul>
+      <button id="btnUndo" class="btn btn-ghost btn-wide" type="button"></button>
+
+      <div class="split-actions">
+        <button id="btnCheckNow" class="btn btn-secondary" type="button"></button>
+        <button id="btnDiscard" class="btn btn-ghost btn-danger-text" type="button"></button>
+      </div>
+
+      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
+    </section>
+
+    <section class="view" data-view="recheck" aria-labelledby="recheckTitle" hidden>
+      <h1 id="recheckTitle" data-i18n="recheck.title"></h1>
+      <p class="lede" data-i18n="recheck.subtitle"></p>
+
+      <div id="recheckAlert" class="alert-alarm" role="alert" hidden>
+        <p data-i18n="treating.alertTitle"></p>
+        <button id="btnStopAlert" class="btn btn-light" type="button" data-i18n="treating.alertStop"></button>
+      </div>
+
+      <div id="recheckInput">
+        <div class="reading-panel">
+          <p class="field-label" data-i18n="recheck.entryLabel"></p>
+          <output id="recheckDisplayValue" class="reading-value">—</output>
+          <p class="unit-note"><span id="recheckUnit"></span></p>
+        </div>
+
+        <div id="recheckKeypad" class="keypad"></div>
+        <p id="recheckError" class="field-error" role="alert" hidden></p>
+        <p id="recheckRange" class="field-hint"></p>
+
+        <button id="btnRecheckSave" class="btn btn-primary btn-wide" type="button" disabled data-i18n="recheck.save"></button>
+        <button id="btnRecheckSkip" class="btn btn-secondary btn-wide" type="button" data-i18n="recheck.skip"></button>
+      </div>
+
+      <div id="recheckPanel" class="card result-panel" hidden>
+        <h2 id="recheckPanelTitle"></h2>
+        <p id="recheckPanelBody"></p>
+        <button id="btnRepeat" class="btn btn-primary btn-wide" type="button"></button>
+        <button id="btnFinishEpisode" class="btn btn-secondary btn-wide" type="button"></button>
+      </div>
+
+      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
+    </section>
+
+    <section class="view" data-view="resolved" aria-labelledby="resolvedTitle" hidden>
+      <h1 id="resolvedTitle" data-i18n="resolved.title"></h1>
+      <p class="lede" data-i18n="resolved.subtitle"></p>
+
+      <section class="card" aria-labelledby="resolvedSummaryTitle">
+        <div class="card-head">
+          <h2 id="resolvedSummaryTitle" class="section-title" data-i18n="resolved.details"></h2>
+          <span id="resolvedOverBadge" class="badge badge-warn" data-i18n="resolved.over" hidden></span>
+        </div>
+        <dl id="resolvedStats" class="mini-grid"></dl>
+        <h3 class="section-title" data-i18n="resolved.readings"></h3>
+        <ul id="resolvedReadings" class="readings-list"></ul>
+      </section>
+
+      <section class="card">
+        <label class="field" for="resolvedNote">
+          <span class="field-label" data-i18n="resolved.noteLabel"></span>
+        </label>
+        <textarea id="resolvedNote" class="input textarea" rows="3" maxlength="1000" data-i18n-placeholder="resolved.notePlaceholder"></textarea>
+
+        <fieldset class="tag-fieldset">
+          <legend data-i18n="resolved.tagsLabel"></legend>
+          <div id="resolvedTags" class="tag-row"></div>
+        </fieldset>
+      </section>
+
+      <h2 class="section-title" data-i18n="resolved.remindTitle"></h2>
+      <div class="split-actions">
+        <button id="btnRemind30" class="btn btn-secondary" type="button"></button>
+        <button id="btnRemind60" class="btn btn-secondary" type="button"></button>
+      </div>
+      <p id="resolvedReminderStatus" class="muted small" role="status"></p>
+
+      <button id="btnResolvedSave" class="btn btn-primary btn-huge btn-wide" type="button"></button>
+      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
+    </section>
+
+    <section class="view" data-view="history" aria-labelledby="historyTitle" hidden>
+      <div class="view-head">
+        <button id="btnHistoryBack" class="btn btn-ghost btn-small" type="button">
+          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
+        </button>
+      </div>
+      <h1 id="historyTitle" data-i18n="history.title"></h1>
+      <p id="historyEmpty" class="empty-state" data-i18n="history.empty"></p>
+      <div id="historyList" class="history-list"></div>
+
+      <section class="card">
+        <h2 class="section-title" data-i18n="settings.dataTitle"></h2>
+        <p class="muted small" data-i18n="settings.dataHint"></p>
+        <div class="data-actions">
+          <button id="btnExportJson" class="btn btn-secondary btn-small" type="button" data-i18n="history.exportJson"></button>
+          <button id="btnExportCsv" class="btn btn-secondary btn-small" type="button" data-i18n="history.exportCsv"></button>
+          <button id="btnImportJson" class="btn btn-secondary btn-small" type="button" data-i18n="history.importJson"></button>
+        </div>
+        <button id="btnDeleteAll" class="btn btn-danger btn-small btn-wide" type="button" data-i18n="history.deleteAll"></button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </section>
+    </section>
+
+    <section class="view" data-view="stats" aria-labelledby="statsTitle" hidden>
+      <div class="view-head">
+        <button id="btnStatsBack" class="btn btn-ghost btn-small" type="button">
+          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
+        </button>
+      </div>
+      <h1 id="statsTitle" data-i18n="stats.title"></h1>
+      <p id="statsEmpty" class="empty-state" data-i18n="stats.empty" hidden></p>
+
+      <div id="statsContent" hidden>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="stats.episodes"></span>
+            <span id="statsCount" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="stats.avgCarbs"></span>
+            <span id="statAvgCarbs" class="stat-value">0 g</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="stats.overPct"></span>
+            <span id="statOverPct" class="stat-value">0%</span>
+            <span id="statOverDetail" class="stat-sub"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="stats.avgRecovery"></span>
+            <span id="statAvgRecovery" class="stat-value"></span>
+          </div>
+        </div>
+
+        <figure class="chart-card">
+          <figcaption>
+            <h2 class="section-title" data-i18n="stats.perWeek"></h2>
+            <p id="statsWeeksCaption" class="muted small"></p>
+          </figcaption>
+          <div id="chartWeeks" class="chart-mount"></div>
+          <div id="chartWeeksData" class="sr-only"></div>
+        </figure>
+
+        <figure class="chart-card">
+          <figcaption>
+            <h2 class="section-title" data-i18n="stats.tags"></h2>
+          </figcaption>
+          <div id="chartTags" class="chart-mount"></div>
+          <div id="chartTagsData" class="sr-only"></div>
+          <p id="statsTagsEmpty" class="muted" data-i18n="stats.none" hidden></p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="view" data-view="settings" aria-labelledby="settingsTitle" hidden>
+      <div class="view-head">
+        <button id="btnSettingsBack" class="btn btn-ghost btn-small" type="button">
+          <span aria-hidden="true">←</span> <span data-i18n="common.back"></span>
+        </button>
+      </div>
+      <h1 id="settingsTitle" data-i18n="settings.title"></h1>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.language"></legend>
+        <div class="field">
+          <label class="sr-only" for="setLang" data-i18n="settings.language"></label>
+          <select id="setLang" class="input">
+            <option value="en" lang="en" selected>English</option>
+            <option value="tr" lang="tr">Türkçe</option>
+            <option value="es" lang="es">Español</option>
+            <option value="de" lang="de">Deutsch</option>
+            <option value="fr" lang="fr">Français</option>
+            <option value="pt" lang="pt">Português</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.units"></legend>
+        <div class="radio-row" role="radiogroup" data-i18n-aria="settings.units" aria-label="Units">
+          <label class="radio"><input type="radio" name="units" value="mg/dL"> <span>mg/dL</span></label>
+          <label class="radio"><input type="radio" name="units" value="mmol/L"> <span>mmol/L</span></label>
+        </div>
+        <p class="field-hint" data-i18n="settings.unitsHint"></p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.safety"></legend>
+
+        <div class="field">
+          <label class="field-label" for="setThreshold">
+            <span data-i18n="settings.threshold"></span> (<span id="thresholdUnit"></span>)
+          </label>
+          <input id="setThreshold" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="thresholdError thresholdHint">
+          <p id="thresholdError" class="field-error" role="alert" hidden></p>
+          <p id="thresholdHint" class="field-hint" data-i18n="settings.thresholdHint"></p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="setTarget" data-i18n="settings.target"></label>
+          <input id="setTarget" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="targetError targetHint">
+          <p id="targetError" class="field-error" role="alert" hidden></p>
+          <p id="targetHint" class="field-hint" data-i18n="settings.targetHint"></p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="setWait" data-i18n="settings.wait"></label>
+          <div class="range-row">
+            <input id="setWait" class="range" type="range" min="10" max="20" step="1" value="15">
+            <output id="waitValue" class="range-output" for="setWait"></output>
+          </div>
+          <p class="field-hint" data-i18n="settings.waitHint"></p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="setMargin" data-i18n="settings.margin"></label>
+          <input id="setMargin" class="input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="marginError marginHint">
+          <p id="marginError" class="field-error" role="alert" hidden></p>
+          <p id="marginHint" class="field-hint" data-i18n="settings.marginHint"></p>
+        </div>
+
+        <p class="fineprint" data-i18n="settings.defaultsNote"></p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.presets"></legend>
+        <p class="field-hint" data-i18n="settings.presetsHint"></p>
+        <div id="presetEditor" class="preset-editor"></div>
+        <button id="btnAddPreset" class="btn btn-secondary btn-small" type="button" data-i18n="settings.addPreset"></button>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.notifications"></legend>
+        <label class="check-row">
+          <input id="setSound" type="checkbox">
+          <span data-i18n="settings.sound"></span>
+        </label>
+        <p class="field-hint" data-i18n="settings.soundHint"></p>
+        <label class="check-row">
+          <input id="setVibration" type="checkbox">
+          <span data-i18n="settings.vibration"></span>
+        </label>
+        <p class="field-hint" data-i18n="settings.vibrationHint"></p>
+        <p id="notifyStatus" class="field-hint" role="status"></p>
+        <button id="btnNotify" class="btn btn-secondary btn-small" type="button"></button>
+        <p class="field-hint" data-i18n="settings.notificationsHint"></p>
+        <p class="notice" data-i18n="settings.backgroundNote"></p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.safety"></legend>
+        <div class="field">
+          <label class="field-label" for="setEmergency" data-i18n="settings.emergency"></label>
+          <input id="setEmergency" class="input" type="tel" inputmode="tel" autocomplete="off" aria-describedby="emergencyHint">
+          <p id="emergencyHint" class="field-hint" data-i18n="settings.emergencyHint"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.appearance"></legend>
+        <div class="field">
+          <label class="field-label" for="setTheme" data-i18n="settings.theme"></label>
+          <select id="setTheme" class="input">
+            <option value="auto" data-i18n="settings.themeAuto"></option>
+            <option value="light" data-i18n="settings.themeLight"></option>
+            <option value="dark" data-i18n="settings.themeDark"></option>
+          </select>
+        </div>
+        <label class="check-row">
+          <input id="setLargeText" type="checkbox">
+          <span data-i18n="settings.largeText"></span>
+        </label>
+        <p class="field-hint" data-i18n="settings.largeTextHint"></p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend data-i18n="settings.dataTitle"></legend>
+        <p id="storageNote" class="field-hint"></p>
+        <button id="btnResetSettings" class="btn btn-danger btn-small" type="button" data-i18n="settings.reset"></button>
+      </fieldset>
+
+      <p class="fineprint" data-i18n="common.notMedicalDevice"></p>
+    </section>
+
+  </main>
+
+  <div id="liveRegion" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="appDialog" class="dialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogBody">
+    <div class="dialog-inner">
+      <h2 id="appDialogTitle" class="dialog-title"></h2>
+      <div id="appDialogBody" class="dialog-body"></div>
+      <div id="appDialogActions" class="dialog-actions"></div>
+    </div>
+  </dialog>
+
+  <dialog id="onboarding" class="onboarding-dialog" aria-labelledby="onboardingTitle" aria-describedby="onboardingIntro">
+    <div class="onboarding-inner">
+      <div id="onboardingLang" class="onboarding-lang" role="group" data-i18n-aria="onboarding.langLabel" aria-label="Language">
+        <button type="button" class="chip" data-lang="en" lang="en">English</button>
+        <button type="button" class="chip" data-lang="tr" lang="tr">Türkçe</button>
+        <button type="button" class="chip" data-lang="es" lang="es">Español</button>
+        <button type="button" class="chip" data-lang="de" lang="de">Deutsch</button>
+        <button type="button" class="chip" data-lang="fr" lang="fr">Français</button>
+        <button type="button" class="chip" data-lang="pt" lang="pt">Português</button>
+      </div>
+      <img class="onboarding-logo" src="icons/icon.svg" alt="" width="72" height="72" decoding="async">
+      <h1 id="onboardingTitle" class="onboarding-title" data-i18n="onboarding.title"></h1>
+      <p id="onboardingIntro" class="onboarding-intro" data-i18n="onboarding.intro"></p>
+      <ul class="onboarding-list">
+        <li data-i18n="onboarding.p1"></li>
+        <li data-i18n="onboarding.p2"></li>
+        <li data-i18n="onboarding.p3"></li>
+      </ul>
+      <p class="onboarding-defaults" data-i18n="common.defaultsOnly"></p>
+      <label class="check-row onboarding-check">
+        <input type="checkbox" id="onboardCheck">
+        <span data-i18n="onboarding.check"></span>
+      </label>
+      <button id="btnOnboardAccept" class="btn btn-primary btn-wide" type="button" disabled data-i18n="onboarding.accept"></button>
+      <p class="fineprint" data-i18n="settings.backgroundNote"></p>
+    </div>
+  </dialog>
+
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="storage.js"></script>
+  <script src="audio.js"></script>
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

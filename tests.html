@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hypo Timer self-tests</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F7F6F2;
+      --text: #1B2522;
+      --muted: #4E5D58;
+      --pass: #0B6B60;
+      --fail: #A31616;
+      --line: #D8D5CB;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0F1513;
+        --text: #EAF2EF;
+        --muted: #B2C2BC;
+        --pass: #8AE5DA;
+        --fail: #FFB4AE;
+        --line: #31403B;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 780px; margin: 0 auto; }
+    h1 { font-size: 1.7rem; margin: 0 0 6px; }
+    h2 { font-size: 1rem; margin: 26px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    p { margin: 4px 0; }
+    .hint { color: var(--muted); font-size: .9rem; }
+    code { background: rgba(127, 127, 127, .15); padding: 2px 6px; border-radius: 6px; }
+    #summary { font-weight: 700; margin: 14px 0 4px; }
+    #summary.pass, .pass { color: var(--pass); }
+    #summary.fail, .fail { color: var(--fail); }
+    #testResults p { border-bottom: 1px solid var(--line); padding: 6px 0; font-size: .92rem; }
+    a { color: var(--pass); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hypo Timer self-tests</h1>
+    <p class="hint">Checks for units, timer math, the state machine, the episode model, stats, import validation, CSV, storage reads and translations. These run in your browser. No network requests.</p>
+    <p id="summary" role="status" aria-live="polite">Running…</p>
+    <div id="testResults"></div>
+    <p class="hint" style="margin-top: 28px;">Console check: open DevTools and run <code>runHypoTimerTests()</code>. The app itself lives at <a href="./">index.html</a>.</p>
+  </main>
+
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="storage.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>
